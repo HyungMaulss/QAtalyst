@@ -17,7 +17,7 @@ function LoginForm() {
   });
   return (
     <form action={action} className="box">
-      <div className="logo"><img src="/logo.png" alt="" width={36} height={36} />QAtalyst</div>
+      <Link href="/" className="logo" style={{ textDecoration: 'none' }} aria-label="QAtalyst, kembali ke beranda"><img src="/logo.png" alt="" width={36} height={36} />QAtalyst</Link>
       <p className="muted">Masuk untuk merekam, menjalankan, dan melihat hasil test.</p>
       {info && <div className="notice">{info}</div>}
       <input type="hidden" name="next" value={sp.get('next') ?? '/dashboard'} />
