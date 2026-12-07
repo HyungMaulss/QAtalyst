@@ -238,3 +238,54 @@ dialog.palette { margin-top: 12vh; width: min(560px, calc(100vw - 32px)); }
 @media print { .side, .top, .bugi, .page-head .row { display: none !important; } .shell { display: block; } }
 .rec-bar .grow { flex: 1; min-width: 200px; }
 .step2 .main > span { display: block; }
+
+/* ---------- Landing page ---------- */
+.btn.ghost { background: transparent; border-color: transparent; }
+.btn.ghost:hover { background: var(--panel-2); }
+.btn.primary:hover { filter: brightness(0.95); }
+.btn.lg, button.lg { min-height: 44px; padding: 0 20px; font-size: 15px; }
+.lp { min-height: 100vh; display: flex; flex-direction: column; }
+.lp main { flex: 1; }
+.lp-wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.lp-nav { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); }
+.lp-nav .lp-wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
+.lp-nav .lp-logo { margin-right: auto; }
+.lp-logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; text-decoration: none; }
+.lp-logo img { background: var(--logo-bg); border-radius: var(--radius-lg); padding: 3px; }
+.lp-links { display: flex; gap: 20px; }
+.lp-links a { color: var(--muted); text-decoration: none; font-weight: 500; }
+.lp-links a:hover { color: var(--text); }
+.lp-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: center; padding-top: 96px; padding-bottom: 96px; }
+.lp-hero h1 { font-size: 48px; line-height: 1.08; letter-spacing: -0.025em; margin: 0 0 20px; max-width: 17ch; }
+.lp-lead { font-size: 17px; line-height: 1.6; color: var(--muted); margin: 0 0 28px; max-width: 52ch; }
+.lp-note { margin: 16px 0 0; font-size: 13px; }
+.lp-code { margin: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--panel); overflow: hidden; }
+.lp-code figcaption { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.lp-code pre { margin: 0; border: 0; border-radius: 0; max-height: none; font-size: 12px; line-height: 1.7; overflow-x: auto; }
+.lp-section { padding-top: 72px; padding-bottom: 72px; border-top: 1px solid var(--line); }
+.lp-section h2 { font-size: 28px; letter-spacing: -0.015em; margin: 0 0 32px; }
+.lp-features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px; margin: 0; }
+.lp-features > div { padding: 20px 0; border-top: 1px solid var(--line); }
+.lp-features dt { font-weight: 650; font-size: 15px; margin-bottom: 6px; }
+.lp-features dd { margin: 0; color: var(--muted); line-height: 1.6; }
+.lp-flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
+.lp-flow h3 { font-size: 15px; margin: 10px 0 6px; }
+.lp-flow p { margin: 0; line-height: 1.6; }
+.lp-cta { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding: 32px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--panel); }
+.lp-cta h2 { margin: 0 0 6px; }
+.lp-cta p { margin: 0; }
+.lp-foot { border-top: 1px solid var(--line); }
+.lp-foot .lp-wrap { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-top: 24px; padding-bottom: 24px; }
+.lp-foot a:not(.lp-logo) { color: var(--muted); text-decoration: none; }
+.lp-foot a:hover { color: var(--text); }
+.lp a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+html:has(.lp) { scroll-behavior: smooth; scroll-padding-top: 80px; }
+@media (prefers-reduced-motion: reduce) { html:has(.lp) { scroll-behavior: auto; } }
+@media (max-width: 900px) {
+  .lp-hero { grid-template-columns: 1fr; gap: 40px; padding-top: 56px; padding-bottom: 56px; }
+  .lp-hero h1 { font-size: 34px; }
+  .lp-features { grid-template-columns: 1fr; }
+  .lp-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lp-section { padding-top: 48px; padding-bottom: 48px; }
+}
+@media (max-width: 520px) { .lp-flow { grid-template-columns: 1fr; } .lp-wrap { padding-left: 16px; padding-right: 16px; } .lp-cta { padding: 24px; } }

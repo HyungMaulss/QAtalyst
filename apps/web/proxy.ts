@@ -18,7 +18,7 @@ export async function proxy(req: NextRequest) {
   });
   const { data: { user } } = await sb.auth.getUser();
   const path = req.nextUrl.pathname;
-  const isPublic = PUBLIC.some((p) => path.startsWith(p));
+  const isPublic = path === '/' || PUBLIC.some((p) => path.startsWith(p));
 
   if (user) {
     // AUTH-06: sesi dibatasi SESSION_HOURS sejak login, walau refresh token masih berlaku.

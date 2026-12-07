@@ -7,7 +7,6 @@ create extension if not exists pgcrypto;
 create table roles (
   id uuid primary key default gen_random_uuid(),
   name text not null unique,
-  require_mfa boolean not null default false,
   max_vus int not null default 0,
   max_duration_s int not null default 0,
   created_at timestamptz not null default now()
@@ -204,11 +203,9 @@ language sql stable security definer set search_path = public as $$
   select exists (
     select 1
     from profiles p
-    join roles r on r.id = p.role_id
     join role_permissions rp on rp.role_id = p.role_id
     join menus m on m.id = rp.menu_id
     where p.id = auth.uid() and p.active and m.key = p_menu and m.active
-      and (not r.require_mfa or coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2')
       and case p_action
         when 'view' then rp.can_view when 'create' then rp.can_create when 'edit' then rp.can_edit
         when 'delete' then rp.can_delete when 'execute' then rp.can_execute when 'export' then rp.can_export
@@ -406,11 +403,11 @@ create policy "screenshots read" on storage.objects for select to authenticated 
 create policy "screenshots insert" on storage.objects for insert to authenticated with check (bucket_id = 'screenshots' and is_active_user());
 
 -- ============ Seed ============
-insert into roles (name, require_mfa, max_vus, max_duration_s) values
-  ('Super Admin', true, 500, 3600),
-  ('QA Lead', true, 300, 3600),
-  ('QA Engineer', false, 100, 900),
-  ('Viewer', false, 0, 0);
+insert into roles (name, max_vus, max_duration_s) values
+  ('Super Admin', 500, 3600),
+  ('QA Lead', 300, 3600),
+  ('QA Engineer', 100, 900),
+  ('Viewer', 0, 0);
 
 insert into menus (key, name, icon, route, sort) values
   ('dashboard', 'Dashboard', 'home', '/dashboard', 10),

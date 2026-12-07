@@ -3,7 +3,7 @@ import type { serverClient } from '@/lib/supabase/server';
 
 const cookieOpts = { httpOnly: true, sameSite: 'lax' as const, secure: process.env.NODE_ENV === 'production', path: '/' };
 
-// Dipanggil setelah login berhasil (password atau Google): cek akun aktif, set awal sesi, tema, log, dan MFA.
+// Dipanggil setelah login berhasil (password atau Google): cek akun aktif, set awal sesi, tema, dan log.
 export async function afterLogin(sb: Awaited<ReturnType<typeof serverClient>>, next: string) {
   const { data: { user } } = await sb.auth.getUser();
   const { data: profile } = await sb.from('profiles').select('active, theme').eq('id', user!.id).single();
@@ -15,8 +15,6 @@ export async function afterLogin(sb: Awaited<ReturnType<typeof serverClient>>, n
   store.set('qa_auth_at', String(Date.now()), cookieOpts);
   store.set('qa_theme', profile.theme, { ...cookieOpts, httpOnly: false });
   await sb.from('activity_logs').insert({ action: 'login' });
-  const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') return '/mfa';
   return next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard';
 }
 

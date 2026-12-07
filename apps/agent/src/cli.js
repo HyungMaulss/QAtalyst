@@ -48,13 +48,6 @@ async function login() {
   const password = await ask('Password: ', true);
   const { error } = await sb.auth.signInWithPassword({ email, password });
   if (error) { console.error('Login gagal:', error.message); process.exit(1); }
-  const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
-    const { data: f } = await sb.auth.mfa.listFactors();
-    const code = await ask('Kode MFA (aplikasi authenticator): ');
-    const { error: e } = await sb.auth.mfa.challengeAndVerify({ factorId: f.totp[0].id, code });
-    if (e) { console.error('Kode MFA salah:', e.message); process.exit(1); }
-  }
   console.log(`Masuk sebagai ${email}. Jalankan "qatalyst-agent" untuk mulai menerima job.`);
   process.exit(0);
 }

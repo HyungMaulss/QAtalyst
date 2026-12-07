@@ -25,7 +25,7 @@ export default function Roles() {
   async function saveRole(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    const { error } = await sb.from('roles').update({ name: fd.get('name'), require_mfa: fd.get('mfa') === 'on', max_vus: Number(fd.get('vus')), max_duration_s: Number(fd.get('dur')) }).eq('id', role.id);
+    const { error } = await sb.from('roles').update({ name: fd.get('name'), max_vus: Number(fd.get('vus')), max_duration_s: Number(fd.get('dur')) }).eq('id', role.id);
     setMsg(error ? error.message : 'Role disimpan.'); roles.reload();
   }
   const [adding, setAdding] = useState(false);
@@ -61,7 +61,6 @@ export default function Roles() {
             <label className="f"><span>Nama role</span><input name="name" defaultValue={role.name} required /></label>
             <label className="f"><span>Batas VU load test</span><input name="vus" type="number" min={0} defaultValue={role.max_vus} /></label>
             <label className="f"><span>Batas durasi load test (detik)</span><input name="dur" type="number" min={0} defaultValue={role.max_duration_s} /></label>
-            <label className="row"><input type="checkbox" name="mfa" defaultChecked={role.require_mfa} /> Wajib MFA</label>
             <div className="row"><button className="primary sm">Simpan role</button>{can('roles', 'delete') && <button type="button" className="danger sm" onClick={removeRole}>Hapus role</button>}</div>
           </fieldset>
         </form>

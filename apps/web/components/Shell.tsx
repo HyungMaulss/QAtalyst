@@ -151,7 +151,6 @@ export function Shell({ profile, menus, perms, initialProjects, children }: { pr
               <summary className="btn ghost avatar-btn" style={{ listStyle: 'none' }}><span className="avatar" aria-hidden="true">{(profile.full_name ?? profile.email).split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase()}</span><span className="hide-sm">{profile.full_name ?? profile.email}</span></summary>
               <div className="card stack" style={{ position: 'absolute', right: 0, top: 44, width: 240, zIndex: 10 }}>
                 <div><strong>{profile.full_name}</strong><p className="muted">{profile.email} · {profile.role?.name}</p></div>
-                <Link href="/mfa" className="btn sm">Atur verifikasi dua langkah</Link>
                 <form action={logout}><button className="sm" style={{ width: '100%' }}><Icon name="logout" size={16} />Keluar</button></form>
               </div>
             </details>

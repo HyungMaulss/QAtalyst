@@ -26,7 +26,6 @@ Alurnya: web menulis job ke tabel `jobs` → Agent di laptop mengambil job lewat
    ```sql
    update profiles set role_id = (select id from roles where name = 'Super Admin') where email = 'email-anda@kantor.co.id';
    ```
-   Super Admin dan QA Lead wajib MFA: saat login pertama Anda diarahkan ke halaman pendaftaran TOTP.
 
 ## 2. Web app
 
@@ -84,6 +83,6 @@ npm test
 
 ## Status terhadap BRD (Fase 1)
 
-Sudah ada: login email/password dengan lockout 5x/15 menit, Google Workspace terbatas domain, lupa password, MFA TOTP (wajib untuk role yang diatur), batas sesi 8 jam; Master Akun (undangan), Role (matriks izin + batas VU/durasi), Menu (sidebar dinamis), Environment, Allowlist; audit/aktivitas/execution log dengan filter dan CSV; dashboard (pass rate, run gagal, tren, flaky, kuota); Web Recorder lewat Agent dengan langkah live, kandidat locator berskor, edit/urutkan/hapus, assertion, mask secret, deteksi tab/download/upload, replay; ekspor Playwright TS, Cypress JS, Selenium Python (locator JSON, script, ZIP proyek); Playground; load test k6 (builder, import cURL/Postman/OpenAPI/HAR, flow dengan ekstraksi variabel, preset, threshold, grafik real-time, stop darurat, allowlist + batas role ditegakkan di database) dan ekspor k6/JMeter; History (filter, detail, screenshot, import JUnit/Playwright JSON/k6, ingest API); light/dark; Bugi dengan Mode Fokus; pencarian cepat Ctrl+K; checklist "Mulai di sini" di dashboard.
+Sudah ada: login email/password dengan lockout 5x/15 menit, Google Workspace terbatas domain, lupa password, batas sesi 8 jam; Master Akun (undangan), Role (matriks izin + batas VU/durasi), Menu (sidebar dinamis), Environment, Allowlist; audit/aktivitas/execution log dengan filter dan CSV; dashboard (pass rate, run gagal, tren, flaky, kuota); Web Recorder lewat Agent dengan langkah live, kandidat locator berskor, edit/urutkan/hapus, assertion, mask secret, deteksi tab/download/upload, replay; ekspor Playwright TS, Cypress JS, Selenium Python (locator JSON, script, ZIP proyek); Playground; load test k6 (builder, import cURL/Postman/OpenAPI/HAR, flow dengan ekstraksi variabel, preset, threshold, grafik real-time, stop darurat, allowlist + batas role ditegakkan di database) dan ekspor k6/JMeter; History (filter, detail, screenshot, import JUnit/Playwright JSON/k6, ingest API); light/dark; Bugi dengan Mode Fokus; pencarian cepat Ctrl+K; checklist "Mulai di sini" di dashboard.
 
 Belum: bahasa lain per framework (Playwright Python/Java/C#, Selenium Java/C#/JS), POM export, iframe di recorder, Pick Locator, rekam hover/scroll, CSV data-driven, form-data multipart, Cypress Mochawesome/Allure/JTL import, bandingkan run, link share, notifikasi, UI bahasa Inggris. Semua fitur Fase 2 (Android, Maestro/Appium, Google Drive, WebdriverIO, Robot Framework) dan Fase 3.

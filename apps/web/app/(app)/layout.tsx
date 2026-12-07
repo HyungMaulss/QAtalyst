@@ -8,8 +8,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!user) redirect('/login');
   const { data: profile } = await sb.from('profiles').select('*, role:roles(*)').eq('id', user.id).single();
   if (!profile?.active) redirect('/login?inactive=1');
-  const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (profile.role?.require_mfa && aal?.currentLevel !== 'aal2') redirect('/mfa');
 
   const [{ data: menus }, { data: perms }, { data: projects }] = await Promise.all([
     sb.from('menus').select('*').eq('active', true).order('sort'),
