@@ -1,0 +1,27 @@
+name: maintenance
+on:
+  schedule:
+    - cron: '0 20 * * *' # harian 03:00 WIB: retensi data + menjaga project Supabase aktif
+    - cron: '0 21 * * 0' # Minggu 04:00 WIB: backup database
+  workflow_dispatch:
+
+jobs:
+  cleanup:
+    if: github.event.schedule != '0 21 * * 0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl -fsS -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.QATALYST_URL }}/api/cron/cleanup"
+
+  backup:
+    if: github.event.schedule == '0 21 * * 0' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Skema public saja (data QAtalyst). Akun login dikelola Supabase Auth dan tidak ikut di-dump.
+      - run: docker run --rm -v "$PWD:/out" postgres:17 pg_dump "${{ secrets.SUPABASE_DB_URL }}" -n public -Fc -f /out/qatalyst-$(date +%F).dump
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qatalyst-db-backup
+          path: '*.dump'
+          retention-days: 35

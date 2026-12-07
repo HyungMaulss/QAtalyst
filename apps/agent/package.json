@@ -1,0 +1,14 @@
+{
+  "name": "qatalyst-agent",
+  "version": "0.1.0",
+  "description": "QAtalyst Agent: merekam dan menjalankan test di laptop QA",
+  "type": "module",
+  "bin": { "qatalyst-agent": "src/cli.js" },
+  "engines": { "node": ">=20.19" },
+  "scripts": { "test": "node --test test/*.test.js" },
+  "dependencies": {
+    "@qatalyst/core": "*",
+    "@supabase/supabase-js": "^2.120.0",
+    "playwright": "^1.56.0"
+  }
+}

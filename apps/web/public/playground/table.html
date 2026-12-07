@@ -1,0 +1,16 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tabel · Playground</title><link rel="stylesheet" href="style.css"></head>
+<body><header><a href="index.html">QAtalyst Playground</a></header><main>
+<h1>Tabel dinamis</h1>
+<div class="card"><label for="q">Cari test case</label><input id="q" placeholder="Ketik nama atau status">
+<table style="margin-top:12px"><thead><tr><th><button data-k="id">ID</button></th><th><button data-k="name">Nama</button></th><th><button data-k="status">Status</button></th></tr></thead><tbody id="tb"></tbody></table>
+<div class="row" style="margin-top:12px"><button class="ghost" id="prev">Sebelumnya</button><span id="pg"></span><button class="ghost" id="next">Berikutnya</button></div></div>
+<script>
+const S=['lulus','gagal','flaky','dilewati'],N=['Login','Logout','Checkout','Cari produk','Ubah profil','Reset password','Upload avatar','Tambah keranjang','Hapus item','Bayar'];
+const data=Array.from({length:37},(_,i)=>({id:i+1,name:N[i%10]+' #'+(i+1),status:S[(i*7)%4]}));let page=0,key='id',dir=1;
+function render(){const q=document.getElementById('q').value.toLowerCase();const rows=data.filter(r=>(r.name+' '+r.status).toLowerCase().includes(q)).sort((a,b)=>(a[key]>b[key]?1:-1)*dir);
+ const pages=Math.max(1,Math.ceil(rows.length/10));page=Math.min(page,pages-1);
+ document.getElementById('tb').innerHTML=rows.slice(page*10,page*10+10).map(r=>`<tr data-testid="row-${r.id}"><td>${r.id}</td><td>${r.name}</td><td>${r.status}</td></tr>`).join('');
+ document.getElementById('pg').textContent=`Halaman ${page+1} dari ${pages}`;document.getElementById('prev').disabled=page===0;document.getElementById('next').disabled=page>=pages-1}
+document.getElementById('q').oninput=()=>{page=0;render()};document.getElementById('prev').onclick=()=>{page--;render()};document.getElementById('next').onclick=()=>{page++;render()};
+document.querySelectorAll('th button').forEach(b=>b.onclick=()=>{dir=key===b.dataset.k?-dir:1;key=b.dataset.k;render()});render();
+</script></main></body></html>
