@@ -4,6 +4,9 @@ import { supabase } from '@/lib/supabase/client';
 import { download, ErrorNote, fmtDate, toast, useLoad, withLoad } from '@/components/ui';
 
 type Tab = 'audit' | 'activity';
+const ACTS: Record<string, string> = { INSERT: 'Tambah', UPDATE: 'Ubah', DELETE: 'Hapus', create: 'Buat akun', reset_password: 'Reset kata sandi', login: 'Masuk', logout: 'Keluar', save: 'Simpan sesi', delete: 'Hapus sesi', delete_account: 'Hapus akun' };
+const TABLES: Record<string, string> = { 'auth.users': 'Akun login', profiles: 'Profil', menus: 'Menu', settings: 'Pengaturan' };
+const short = (v: unknown) => { const t = typeof v === 'string' ? v : JSON.stringify(v) ?? '–'; return t.length > 48 ? t.slice(0, 47) + '…' : t; };
 const csvCell = (v: unknown) => `"${String(typeof v === 'object' && v !== null ? JSON.stringify(v) : v ?? '').replace(/"/g, '""')}"`;
 
 export default function Logs() {
@@ -43,33 +46,44 @@ export default function Logs() {
     download(`qatalyst-${tab}-log.csv`, [cols.join(','), ...rows.map((r: any) => cols.map((c) => csvCell(r[c])).join(','))].join('\n'), 'text/csv');
   }
 
+  const rows = logs.data ?? [];
+  const filtered = Object.values(f).some(Boolean);
   return (
     <>
-      <div className="filters">
-        <div className="seg" role="tablist" aria-label="Jenis log" style={{ minWidth: 0 }}>
-          <button role="tab" aria-selected={tab === 'audit'} onClick={() => { setTab('audit'); set({ what: '' }); }}>Audit</button>
-          <button role="tab" aria-selected={tab === 'activity'} onClick={() => { setTab('activity'); set({ what: '' }); }}>Aktivitas</button>
+      <div className="toolbar">
+        <div className="seg" role="tablist" aria-label="Jenis log">
+          <button role="tab" aria-selected={tab === 'audit'} onClick={() => { setTab('audit'); set({ what: '' }); }}>Audit admin</button>
+          <button role="tab" aria-selected={tab === 'activity'} onClick={() => { setTab('activity'); set({ what: '' }); }}>Aktivitas pengguna</button>
         </div>
-        <select aria-label="Pengguna" value={f.user} onChange={(e) => set({ user: e.target.value })}><option value="">Semua pengguna</option>{(users.data ?? []).map((u) => <option key={u.id} value={u.id}>{u.email}</option>)}</select>
-        <select aria-label={tab === 'audit' ? 'Tabel' : 'Aksi'} value={f.what} onChange={(e) => set({ what: e.target.value })}>
-          <option value="">{tab === 'audit' ? 'Semua tabel' : 'Semua aksi'}</option>
-          {(tab === 'audit' ? ['auth.users', 'profiles', 'menus', 'settings'] : ['login', 'logout', 'save', 'delete', 'delete_account']).map((x) => <option key={x}>{x}</option>)}
-        </select>
-        <label className="fl">Dari<input type="date" value={f.from} onChange={(e) => set({ from: e.target.value })} /></label>
-        <label className="fl">Sampai<input type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} /></label>
-        <button className="btn ghost sm" onClick={exportCsv} disabled={!logs.data?.length} style={{ minWidth: 0 }}>Unduh CSV</button>
+        {!logs.loading && <span className="note">{rows.length === 500 ? '500 entri terbaru' : `${rows.length} entri`}</span>}
+        <button className="btn ghost sm" onClick={exportCsv} disabled={!rows.length}>Unduh CSV</button>
+      </div>
+      <div className="lfilters">
+        <label className="f">Pengguna<select value={f.user} onChange={(e) => set({ user: e.target.value })}><option value="">Semua pengguna</option>{(users.data ?? []).map((u) => <option key={u.id} value={u.id}>{u.email}</option>)}</select></label>
+        <label className="f">{tab === 'audit' ? 'Data' : 'Aksi'}
+          <select value={f.what} onChange={(e) => set({ what: e.target.value })}>
+            <option value="">{tab === 'audit' ? 'Semua data' : 'Semua aksi'}</option>
+            {(tab === 'audit' ? Object.keys(TABLES) : ['login', 'logout', 'save', 'delete', 'delete_account']).map((x) => <option key={x} value={x}>{tab === 'audit' ? TABLES[x] : ACTS[x]}</option>)}
+          </select>
+        </label>
+        <label className="f">Dari<input type="date" value={f.from} onChange={(e) => set({ from: e.target.value })} /></label>
+        <label className="f">Sampai<input type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} /></label>
+        {filtered && <button className="btn ghost sm" onClick={() => setF({ user: '', what: '', from: '', to: '' })}>Hapus filter</button>}
       </div>
       <ErrorNote error={logs.error} retry={logs.reload} />
       <div className="table-wrap">
-        {logs.loading ? <p className="note" style={{ padding: 16 }} role="status">Memuat log…</p> : !(logs.data ?? []).length ? <p className="note" style={{ padding: 16 }}>Tidak ada log untuk filter ini. Log disimpan {keep} hari.</p> : tab === 'audit' ? (
-          <table className="rtable"><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Tabel</th><th>Perubahan</th></tr></thead>
-            <tbody>{logs.data!.map((l) => (
-              <tr key={l.id}><td data-label="Waktu" className="note">{fmtDate(l.at)}</td><td data-label="Pengguna">{email(l.user_id)}</td><td data-label="Aksi">{l.action}</td><td data-label="Tabel"><span className="tag">{l.table_name}</span></td>
-                <td className="wide"><details><summary style={{ cursor: 'pointer' }}>Lihat</summary><pre className="code">{JSON.stringify(diff(l.old_data, l.new_data), null, 2)}</pre></details></td></tr>
-            ))}</tbody></table>
-        ) : (
-          <table className="rtable"><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Detail</th></tr></thead>
-            <tbody>{logs.data!.map((l) => <tr key={l.id}><td data-label="Waktu" className="note">{fmtDate(l.at)}</td><td data-label="Pengguna">{email(l.user_id)}</td><td data-label="Aksi">{l.action}</td><td data-label="Detail" className="mono note wide" style={{ overflowWrap: 'anywhere' }}>{JSON.stringify(l.detail)}</td></tr>)}</tbody></table>
+        {logs.loading ? <p className="note" style={{ padding: 16 }} role="status">Memuat log…</p> : !rows.length ? <p className="note" style={{ padding: 16 }}>{filtered ? 'Tidak ada log yang cocok dengan filter ini.' : 'Belum ada log.'} Log disimpan {keep} hari.</p> : (
+          <table className="rtable logt">
+            <thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>{tab === 'audit' ? 'Perubahan' : 'Detail'}</th></tr></thead>
+            <tbody>{rows.map((l) => (
+              <tr key={l.id}>
+                <td data-label="Waktu" className="note nowrap">{fmtDate(l.at)}</td>
+                <td data-label="Pengguna">{email(l.user_id)}</td>
+                <td data-label="Aksi"><span className="act">{ACTS[l.action] ?? l.action}</span>{tab === 'audit' && <span className="tag">{TABLES[l.table_name] ?? l.table_name}</span>}</td>
+                <td className="wide">{tab === 'audit' ? <Changes l={l} /> : <KeyVals o={l.detail} />}</td>
+              </tr>
+            ))}</tbody>
+          </table>
         )}
       </div>
       <form className="retention" onSubmit={saveRetention}>
@@ -77,10 +91,29 @@ export default function Logs() {
         <input id="keep" type="number" inputMode="numeric" min={7} max={3650} value={days} placeholder={String(keep)} onChange={(e) => setDays(e.target.value)} disabled={!cfg.data} />
         <span>hari</span>
         <button className="btn soft sm" disabled={!cfg.data || !days || Number(days) === keep}>Simpan</button>
-        <span className="note">Log lebih lama dihapus otomatis tiap malam.{cfg.error ? ' Jalankan migration 0002_settings.sql untuk mengaktifkan pengaturan ini.' : ''}</span>
+        <span className="note">Log yang lebih lama dihapus otomatis setiap malam.{cfg.error ? ' Jalankan migration 0002_settings.sql untuk mengaktifkan pengaturan ini.' : ''}</span>
       </form>
     </>
   );
+}
+
+// Tiga perubahan pertama langsung terlihat; sisanya di balik details.
+function Changes({ l }: { l: any }) {
+  const upd = l.old_data && l.new_data;
+  const ents = Object.entries(diff(l.old_data, l.new_data) ?? {}).filter(([k]) => k !== 'updated_at');
+  if (!ents.length) return <span className="note">Tidak ada kolom yang berubah</span>;
+  const line = ([k, v]: [string, any]) => <li key={k}><code>{k}</code> {upd ? <>{short(v[0])} <span className="note">→</span> {short(v[1])}</> : short(v)}</li>;
+  return (
+    <div className="chg">
+      <ul>{ents.slice(0, 3).map(line)}</ul>
+      {ents.length > 3 && <details><summary>{ents.length - 3} kolom lagi</summary><ul>{ents.slice(3).map(line)}</ul></details>}
+    </div>
+  );
+}
+
+function KeyVals({ o }: { o: any }) {
+  const ents = Object.entries(o ?? {});
+  return ents.length ? <span className="chg">{ents.map(([k, v]) => <span key={k}><code>{k}</code> {short(v)}</span>)}</span> : <span className="note">–</span>;
 }
 
 // Hanya kolom yang berubah: { kolom: [sebelum, sesudah] }
