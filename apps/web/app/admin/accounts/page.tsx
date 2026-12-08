@@ -2,17 +2,20 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import { Icon } from '@/components/icons';
-import { copyText, ErrorNote, fmtDate, toast, useLoad, withLoad } from '@/components/ui';
+import { copyText, ErrorNote, toast, useLoad, withLoad } from '@/components/ui';
 import { createAccount, resetPassword, setActive } from './actions';
 
 type P = { id: string; email: string; full_name: string | null; role: string; active: boolean; created_at: string };
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
 const initials = (u: P) => (u.full_name || u.email).split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+const ROLE: Record<string, string> = { user: 'Pengguna', admin: 'Superadmin' };
+const day = (d: string) => new Date(d).toLocaleDateString('id-ID', { dateStyle: 'medium' });
 const genPass = () => Array.from(crypto.getRandomValues(new Uint32Array(12)), (x) => ABC[x % ABC.length]).join('');
 
 export default function Accounts() {
   const sb = supabase();
   const [q, setQ] = useState('');
+  const [show, setShow] = useState<'all' | 'on' | 'off'>('all');
   const [me, setMe] = useState('');
   const [form, setForm] = useState(false);
   const [pass, setPass] = useState('');
@@ -50,16 +53,22 @@ export default function Accounts() {
   }
   async function role(u: P, v: string) {
     const { error } = await sb.from('profiles').update({ role: v }).eq('id', u.id);
-    if (error) { toast(`Gagal: ${error.message}`); return; }
+    if (error) { toast(`Gagal mengubah peran: ${error.message}`); return; }
     users.reload();
-    toast(`Peran ${u.email} diubah.`);
+    toast(`${u.email} sekarang ${ROLE[v]}.`, 'Urungkan', () => role({ ...u, role: v }, u.role));
   }
+  const all = users.data ?? [];
+  const off = all.filter((u) => !u.active).length;
+  const rows = show === 'all' ? all : all.filter((u) => u.active === (show === 'on'));
 
   return (
     <>
       <div className="toolbar">
         <input className="search" type="search" placeholder="Cari email atau nama" aria-label="Cari akun" value={q} onChange={(e) => setQ(e.target.value)} />
-        {users.data && <span className="note" role="status">{users.data.length} akun</span>}
+        <div className="seg" role="group" aria-label="Tampilkan">
+          {([['all', 'Semua'], ['on', 'Aktif'], ['off', `Nonaktif${off ? ` (${off})` : ''}`]] as const).map(([k, l]) => <button key={k} aria-pressed={show === k} onClick={() => setShow(k)}>{l}</button>)}
+        </div>
+        {users.data && <span className="note" role="status">{rows.length} akun</span>}
         <button className="btn go sm" onClick={() => { setForm(!form); setPass(genPass()); setErr(''); }} aria-expanded={form}><Icon name="plus" />Tambah akun</button>
       </div>
       {form && (
@@ -74,6 +83,7 @@ export default function Accounts() {
             </span>
           </label>
           <label className="f">Peran<select name="role" defaultValue="user"><option value="user">Pengguna</option><option value="admin">Superadmin</option></select></label>
+          <p className="note full">Superadmin bisa membuat akun, mengatur menu, dan melihat log. Kata sandi awal ditampilkan sekali setelah akun dibuat.</p>
           {err && <p className="field-err full" role="alert"><Icon name="alert" size={16} />{err}</p>}
           <div className="row full"><button className="btn dark sm">Buat akun</button><button type="button" className="btn ghost sm" onClick={() => setForm(false)}>Batal</button></div>
         </form>
@@ -89,23 +99,23 @@ export default function Accounts() {
       )}
       <ErrorNote error={users.error} retry={users.reload} />
       <div className="table-wrap">
-        {users.loading ? <p className="note" style={{ padding: 16 }} role="status">Memuat akun…</p> : !(users.data ?? []).length ? <p className="note" style={{ padding: 16 }}>Tidak ada akun yang cocok.</p> : (
-          <table className="rtable">
-            <thead><tr><th>Akun</th><th>Peran</th><th>Status</th><th>Dibuat</th><th><span className="sr-only">Aksi</span></th></tr></thead>
-            <tbody>{users.data!.map((u) => {
+        {users.loading ? <p className="note" style={{ padding: 16 }} role="status">Memuat akun…</p> : !rows.length ? <p className="note" style={{ padding: 16 }}>{term ? `Tidak ada akun dengan email atau nama “${term}”.` : show === 'off' ? 'Tidak ada akun yang nonaktif.' : 'Belum ada akun.'}</p> : (
+          <table className="rtable acct-t">
+            <thead><tr><th>Akun</th><th>Peran</th><th>Status</th><th><span className="sr-only">Aksi</span></th></tr></thead>
+            <tbody>{rows.map((u) => {
               const self = u.id === me;
               return (
-                <tr key={u.id}>
+                <tr key={u.id} className={u.active ? undefined : 'is-off'}>
                   <td className="wide"><div className="who"><span className="av" aria-hidden="true">{initials(u)}</span><div>
-                    <b>{u.full_name || 'Tanpa nama'}</b>{self && <span className="tag">kamu</span>}<small>{u.email}</small>
+                    <b>{u.full_name || 'Tanpa nama'}</b>{self && <span className="tag">kamu</span>}<small>{u.email}</small><small>Dibuat {day(u.created_at)}</small>
                   </div></div></td>
-                  <td data-label="Peran"><select aria-label={`Peran ${u.email}`} value={u.role} disabled={self} style={{ width: 'auto' }} onChange={(e) => role(u, e.target.value)}>
-                    <option value="user">Pengguna</option><option value="admin">Superadmin</option></select></td>
-                  <td data-label="Status"><span className={u.active ? 'tag' : 'tag off'}>{u.active ? 'Aktif' : 'Nonaktif'}</span></td>
-                  <td data-label="Dibuat" className="note">{fmtDate(u.created_at)}</td>
+                  <td data-label="Peran">{self
+                    ? <span title="Peranmu sendiri tidak bisa diubah dari sini">{ROLE[u.role]}</span>
+                    : <select aria-label={`Peran ${u.email}`} value={u.role} style={{ width: 'auto' }} onChange={(e) => role(u, e.target.value)}><option value="user">Pengguna</option><option value="admin">Superadmin</option></select>}</td>
+                  <td data-label="Status"><span className={u.active ? 'st on' : 'st'}>{u.active ? 'Aktif' : 'Nonaktif'}</span></td>
                   <td className="wide"><div className="acts">
                     <button className="btn ghost sm" onClick={() => reset(u)}>{armed === u.id ? 'Klik lagi untuk reset' : 'Reset sandi'}</button>
-                    {!self && <button className="btn ghost sm" onClick={() => toggle(u)}>{u.active ? 'Nonaktifkan' : 'Aktifkan'}</button>}
+                    {!self && <button className={u.active ? 'btn ghost sm' : 'btn soft sm'} onClick={() => toggle(u)}>{u.active ? 'Nonaktifkan' : 'Aktifkan lagi'}</button>}
                   </div></td>
                 </tr>
               );
