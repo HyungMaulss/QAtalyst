@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
+import { toast, withLoad } from '@/components/ui';
 
 export default function Reset() {
   const router = useRouter();
@@ -9,20 +10,21 @@ export default function Reset() {
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    const pw = fd.get('pw') as string;
-    if (pw.length < 10) return setErr('Password minimal 10 karakter.');
-    if (pw !== fd.get('pw2')) return setErr('Konfirmasi password tidak sama.');
-    const { error } = await supabase().auth.updateUser({ password: pw });
+    const pw = String(fd.get('pw'));
+    if (pw.length < 8) return setErr('Kata sandi minimal 8 karakter.');
+    if (pw !== fd.get('pw2')) return setErr('Kedua kata sandi tidak sama.');
+    const { error } = await withLoad(() => supabase().auth.updateUser({ password: pw }), 'Menyimpan');
     if (error) return setErr(error.message);
-    router.replace('/dashboard');
+    toast('Kata sandi baru disimpan.');
+    router.replace('/recorder');
   }
   return (
-    <div className="auth"><form className="box" onSubmit={submit}>
-      <h1>Buat password baru</h1>
-      <label className="f"><span>Password baru (min. 10 karakter)</span><input name="pw" type="password" autoComplete="new-password" required autoFocus /></label>
-      <label className="f"><span>Ulangi password</span><input name="pw2" type="password" autoComplete="new-password" required /></label>
-      {err && <div className="notice bad err" role="alert">{err}</div>}
-      <button className="primary">Simpan password</button>
-    </form></div>
+    <main className="auth-single"><form className="auth-box" onSubmit={submit}>
+      <h1>Kata sandi baru</h1>
+      <label className="f">Kata sandi baru<input name="pw" type="password" autoComplete="new-password" placeholder="Minimal 8 karakter" required autoFocus /></label>
+      <label className="f">Ulangi kata sandi<input name="pw2" type="password" autoComplete="new-password" required /></label>
+      <p className="field-err" role="alert">{err}</p>
+      <button className="btn dark block">Simpan kata sandi</button>
+    </form></main>
   );
 }

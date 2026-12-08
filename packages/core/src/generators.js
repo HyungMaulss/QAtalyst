@@ -6,7 +6,7 @@ const files = (v) => String(v ?? '').split(',').map((f) => f.trim()).filter(Bool
 const attrSel = (attr, v) => `[${attr}=${q(v)}]`;
 
 // ---------- Playwright Test (TypeScript) ----------
-function pwLocator(page, l) {
+export function pwLocator(page, l) {
   switch (l.kind) {
     case 'testid': return `${page}.getByTestId(${q(l.value)})`;
     case 'role': return l.name ? `${page}.getByRole(${q(l.value)}, { name: ${q(l.name)}, exact: true })` : `${page}.getByRole(${q(l.value)})`;
@@ -69,7 +69,7 @@ ${lines.map((x) => '  ' + x).join('\n')}
 }
 
 // ---------- Cypress (JavaScript) ----------
-const CY_ROLE = {
+export const CY_ROLE = {
   button: 'button, [role="button"], input[type="submit"], input[type="button"]',
   link: 'a, [role="link"]',
   heading: 'h1, h2, h3, h4, h5, h6, [role="heading"]',
@@ -79,7 +79,7 @@ const CY_ROLE = {
 };
 const CY_KEYS = { Enter: '{enter}', Escape: '{esc}', Backspace: '{backspace}', ArrowDown: '{downArrow}', ArrowUp: '{upArrow}' };
 
-function cyLocator(l) {
+export function cyLocator(l) {
   switch (l.kind) {
     case 'testid': return `cy.get(${q(attrSel('data-testid', l.value))})`;
     case 'placeholder': return `cy.get(${q(attrSel('placeholder', l.value))})`;
@@ -147,7 +147,7 @@ ${lines.map((x) => '    ' + x).join('\n')}
 // ---------- Selenium WebDriver (Python, pytest) ----------
 const PY_KEYS = { Enter: 'ENTER', Escape: 'ESCAPE', Tab: 'TAB', Backspace: 'BACKSPACE', ArrowDown: 'ARROW_DOWN', ArrowUp: 'ARROW_UP' };
 
-function xpathLit(s) {
+export function xpathLit(s) {
   if (!s.includes("'")) return `'${s}'`;
   if (!s.includes('"')) return `"${s}"`;
   return `concat('${s.split("'").join(`', "'", '`)}')`;

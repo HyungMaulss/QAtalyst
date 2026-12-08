@@ -116,3 +116,30 @@ test('parser laporan', () => {
   assert.equal(k.status, 'failed');
   assert.equal(k.summary.p95, 120);
 });
+
+test('locator: 6 format, fallback bila jenis locator tidak didukung format', async () => {
+  const { formatLocator, stepLocator, actionLine } = await import('../src/index.js');
+  const tid = { kind: 'testid', value: 'login', score: 100 };
+  const role = { kind: 'role', value: 'button', name: "Beli 'Flex'", score: 90 };
+  const label = { kind: 'label', value: 'Email', score: 85 };
+  assert.equal(formatLocator('pw', tid), 'page.getByTestId("login")');
+  assert.equal(formatLocator('cy', tid), 'cy.get("[data-testid=\\"login\\"]")');
+  assert.equal(formatLocator('sej', tid), 'By.cssSelector("[data-testid=\\"login\\"]")');
+  assert.equal(formatLocator('sep', tid), '(By.CSS_SELECTOR, "[data-testid=\\"login\\"]")');
+  assert.equal(formatLocator('css', tid), '[data-testid="login"]');
+  assert.equal(formatLocator('xp', tid), "//*[@data-testid='login']");
+  // Role dengan petik tunggal di nama: XPath memakai petik ganda.
+  assert.match(formatLocator('xp', role), /normalize-space\(\)="Beli 'Flex'"/);
+  assert.equal(formatLocator('css', role), null);
+  assert.equal(formatLocator('cy', label), null);
+  // CSS tidak bisa menyatakan label -> jatuh ke kandidat css berikutnya.
+  const step = { type: 'fill', locators: [label, { kind: 'css', value: '#email', score: 60 }], value: 'a@b.c' };
+  assert.equal(stepLocator('css', step).text, '#email');
+  assert.equal(stepLocator('cy', step).text, 'cy.get("#email")');
+  assert.equal(actionLine('cy', step), 'cy.get("#email").clear().type("a@b.c");');
+  // Selenium tanpa pilihan pengguna: CSS #email lebih ringkas daripada XPath label.
+  assert.equal(actionLine('sep', { ...step, value: '${PASSWORD}' }), 'driver.find_element(*(By.CSS_SELECTOR, "#email")).send_keys(os.environ["PASSWORD"])');
+  assert.equal(actionLine('sep', { ...step, sel: 0, value: '${PASSWORD}' }), 'driver.find_element(*(By.XPATH, "//*[@id=//label[normalize-space()=\'Email\']/@for]")).send_keys(os.environ["PASSWORD"])');
+  assert.equal(actionLine('css', step), null);
+  assert.equal(actionLine('sej', { type: 'goto', value: 'https://x.id' }), 'driver.get("https://x.id");');
+});

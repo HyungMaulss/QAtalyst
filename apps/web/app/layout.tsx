@@ -1,18 +1,43 @@
 import type { Metadata } from 'next';
-import { Geist, JetBrains_Mono } from 'next/font/google';
-import { cookies } from 'next/headers';
+import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
+import { serverClient } from '@/lib/supabase/server';
+import { TopNav, type Menu } from '@/components/TopNav';
+import { Feedback } from '@/components/ui';
 import './globals.css';
 
-const geist = Geist({ subsets: ['latin'], variable: '--font-geist' });
-const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' });
+const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-jakarta' });
+const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-mono' });
 
-export const metadata: Metadata = { title: 'QAtalyst', description: 'Platform QA automation internal', icons: { icon: '/icon.png' } };
+export const metadata: Metadata = {
+  title: 'QAtalyst',
+  description: 'Rekam klik di browser, salin locator untuk Playwright, Cypress, atau Selenium.',
+  icons: { icon: '/icon.png' },
+};
+
+const FALLBACK: Menu[] = [{ label: 'Beranda', route: '/', roles: ['guest', 'user', 'admin'] }, { label: 'Recorder', route: '/recorder', roles: ['guest', 'user', 'admin'] }];
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const theme = (await cookies()).get('qa_theme')?.value;
+  let user: { email: string; name: string; role: string } | null = null;
+  let menus = FALLBACK;
+  try {
+    const sb = await serverClient();
+    const [{ data: { user: u } }, m] = await Promise.all([sb.auth.getUser(), sb.from('menus').select('label, route, roles').eq('active', true).order('sort')]);
+    if (m.data?.length) menus = m.data;
+    if (u) {
+      const { data: p } = await sb.from('profiles').select('full_name, role, active').eq('id', u.id).single();
+      if (p?.active) user = { email: u.email ?? '', name: p.full_name || u.email?.split('@')[0] || 'Akun', role: p.role };
+    }
+  } catch { /* Supabase belum dikonfigurasi: tampil sebagai tamu */ }
+  const role = user?.role ?? 'guest';
   return (
-    <html lang="id" data-theme={theme === 'light' || theme === 'dark' ? theme : undefined} className={`${geist.variable} ${mono.variable}`}>
-      <body>{children}</body>
+    <html lang="id" className={`${jakarta.variable} ${mono.variable}`}>
+      <body>
+        <div id="app">
+          <TopNav user={user} menus={menus.filter((m) => m.roles.includes(role))} />
+          {children}
+        </div>
+        <Feedback />
+      </body>
     </html>
   );
 }

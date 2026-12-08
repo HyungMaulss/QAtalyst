@@ -1,0 +1,421 @@
+'use client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { unzipSync, strFromU8 } from 'fflate';
+import { withRecorder, formatLocator, stepLocator, actionLine, LOCATOR_FORMATS } from '@qatalyst/core';
+import { supabase } from '@/lib/supabase/client';
+import { Icon } from '@/components/icons';
+import { Bugi, Buddy, bugiSay } from '@/components/Bugi';
+import { copyText, download, logActivity, toast, withLoad } from '@/components/ui';
+
+type Loc = { kind: string; value: string; name?: string; score: number; dup?: boolean };
+type Step = { id: string; type: string; locators: Loc[]; value: string | null; meta: Record<string, any>; name: string; sel?: number };
+type Src = 'latihan' | 'url' | 'impor';
+type Draft = { name: string; src: Src; steps: Step[]; fmt: string; showAct: boolean; recent: string[]; secs: number; savedId: string | null; url: string };
+type Status = 'siap' | 'rec' | 'pause' | 'done';
+
+const PRACTICE = 'toko-salju.test';
+const MAX_ZIP = 20 * 1048576;
+const DEF: Draft = { name: 'Sesi baru', src: 'latihan', steps: [], fmt: 'pw', showAct: false, recent: [], secs: 0, savedId: null, url: '' };
+const ACT: Record<string, string> = { click: 'Klik', fill: 'Isi', press: 'Tekan', select: 'Pilih', check: 'Centang', uncheck: 'Hapus centang', upload: 'Unggah', hover: 'Arahkan', assertText: 'Pastikan teks', assertVisible: 'Pastikan tampil', assertValue: 'Pastikan nilai' };
+const STATUS: Record<Status, string> = { siap: 'Siap', rec: 'Merekam', pause: 'Dijeda', done: 'Selesai' };
+const uid = () => Math.random().toString(36).slice(2, 10);
+const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+const isCode = (f: string) => f !== 'css' && f !== 'xp';
+const MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', svg: 'image/svg+xml', webp: 'image/webp', ico: 'image/x-icon' };
+
+// Dokumen srcdoc memakai URL induk sebagai base, jadi link "#/x" akan membawa iframe pergi. Base about:srcdoc menjaganya di dokumen ini.
+const frameDocOf = (html: string) => withRecorder(html).replace(/<head[^>]*>/i, (m) => m + '<base href="about:srcdoc">');
+
+function resolvePath(from: string, rel: string) {
+  const out: string[] = [];
+  for (const p of (from.includes('/') ? from.slice(0, from.lastIndexOf('/') + 1) : '').concat(rel).split('/')) {
+    if (p === '..') out.pop(); else if (p && p !== '.') out.push(p);
+  }
+  return out.join('/');
+}
+function b64(u: Uint8Array) {
+  let s = '';
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+// Satu halaman HTML dari ZIP dengan CSS, JS, dan gambar lokal disisipkan (iframe sandbox tidak bisa memuat file relatif).
+function buildPage(files: Record<string, Uint8Array>, base: string, path: string) {
+  const f = files[base + path];
+  const doc = new DOMParser().parseFromString(f ? strFromU8(f) : `<h1>Halaman tidak ditemukan</h1><p>${path.replace(/</g, '&lt;')}</p>`, 'text/html');
+  const get = (rel: string | null) => (rel && !/^(data:|https?:|\/\/)/.test(rel) ? files[base + resolvePath(path, rel.split(/[?#]/)[0])] : undefined);
+  doc.querySelectorAll('link[rel~=stylesheet][href]').forEach((l) => { const x = get(l.getAttribute('href')); if (x) { const s = doc.createElement('style'); s.textContent = strFromU8(x); l.replaceWith(s); } });
+  doc.querySelectorAll('script[src]').forEach((s) => { const x = get(s.getAttribute('src')); if (x) { const n = doc.createElement('script'); n.textContent = strFromU8(x); if ((s as HTMLScriptElement).type) n.type = (s as HTMLScriptElement).type; s.replaceWith(n); } });
+  doc.querySelectorAll('img[src]').forEach((im) => { const src = im.getAttribute('src')!; const x = get(src); if (x) im.setAttribute('src', `data:${MIME[src.split('.').pop()!.toLowerCase()] ?? 'application/octet-stream'};base64,${b64(x)}`); });
+  return '<!DOCTYPE html>' + doc.documentElement.outerHTML;
+}
+
+export default function RecorderPage() {
+  const router = useRouter();
+  const [d, setD] = useState<Draft>(DEF);
+  const [loaded, setLoaded] = useState(false);
+  const [status, setStatus] = useState<Status>('siap');
+  const [user, setUser] = useState<{ id: string } | null>(null);
+  const [practice, setPractice] = useState('');
+  const [doc, setDoc] = useState('');
+  const [frameKey, setFrameKey] = useState(0);
+  const [addr, setAddr] = useState(PRACTICE + '/login');
+  const [path, setPath] = useState('/login');
+  const [hover, setHover] = useState('');
+  const [copied, setCopied] = useState<string | null>(null);
+  const [over, setOver] = useState(false);
+  const undo = useRef<Step[][]>([]);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const pendingGo = useRef<string | null>('/login');
+  const imp = useRef<{ files: Record<string, Uint8Array>; base: string; name: string; path: string; hist: string[] } | null>(null);
+  const fileIn = useRef<HTMLInputElement>(null);
+  const listEnd = useRef<HTMLDivElement>(null);
+  const statusRef = useRef(status);
+  statusRef.current = status;
+  const dRef = useRef(d);
+  dRef.current = d;
+
+  // ---------- muat draf & data awal ----------
+  useEffect(() => {
+    try {
+      const saved = { ...DEF, ...JSON.parse(localStorage.getItem('qat_draft') ?? '{}') };
+      if (saved.src === 'impor') saved.src = 'latihan'; // file ZIP tidak disimpan di browser
+      setD(saved);
+      setStatus(saved.steps.length ? 'done' : 'siap');
+    } catch { /* draf rusak: mulai baru */ }
+    setLoaded(true);
+    fetch('/latihan/index.html').then((r) => r.text()).then((h) => setPractice(frameDocOf(h))).catch(() => toast('Halaman latihan gagal dimuat. Muat ulang halaman.'));
+    supabase().auth.getUser().then(({ data }) => setUser(data.user)).catch(() => {});
+  }, []);
+  useEffect(() => { if (loaded) localStorage.setItem('qat_draft', JSON.stringify(d)); }, [d, loaded]);
+  const patch = useCallback((p: Partial<Draft> | ((x: Draft) => Partial<Draft>)) => setD((x) => ({ ...x, ...(typeof p === 'function' ? p(x) : p) })), []);
+  const setSteps = (fn: (s: Step[]) => Step[]) => { undo.current = [...undo.current.slice(-29), dRef.current.steps]; setD((x) => ({ ...x, steps: fn(x.steps) })); };
+
+  // ---------- komunikasi dengan iframe ----------
+  const post = (m: object) => frame.current?.contentWindow?.postMessage({ qat: true, ...m }, '*');
+  const modeOf = (s: Status) => (s === 'rec' ? 'rec' : s === 'pause' ? 'pause' : 'idle');
+  useEffect(() => { post({ type: 'mode', mode: modeOf(status) }); }, [status]);
+
+  const addGoto = (where: string) => setSteps((s) => {
+    const last = [...s].reverse().find((x) => x.type === 'goto');
+    return last?.value === where && s[s.length - 1] === last ? s : [...s, { id: uid(), type: 'goto', locators: [], value: where, meta: {}, name: '' }];
+  });
+
+  const loadImport = useCallback((p: string, push = true) => {
+    const im = imp.current;
+    if (!im) return;
+    if (push && im.path !== p) im.hist.push(im.path);
+    im.path = p;
+    setDoc(frameDocOf(buildPage(im.files, im.base, p)));
+    setFrameKey((k) => k + 1);
+    setAddr('proyek/' + p);
+    if (statusRef.current === 'rec') addGoto('proyek/' + p);
+  }, []);
+
+  useEffect(() => {
+    const on = (e: MessageEvent) => {
+      if (e.source !== frame.current?.contentWindow || e.data?.qat !== true) return;
+      const m = e.data;
+      if (m.type === 'ready') {
+        post({ type: 'mode', mode: modeOf(statusRef.current) });
+        if (pendingGo.current) { post({ type: 'go', path: pendingGo.current }); pendingGo.current = null; }
+      } else if (m.type === 'step' && statusRef.current === 'rec') {
+        setSteps((s) => [...s, { id: uid(), ...m.step }]);
+        requestAnimationFrame(() => listEnd.current?.scrollIntoView({ block: 'nearest' }));
+      } else if (m.type === 'hover') {
+        setHover(`${m.name} · ${formatLocator(dRef.current.fmt, m.locator) ?? formatLocator('css', m.locator) ?? m.locator.value}`);
+      } else if (m.type === 'nav') {
+        if (dRef.current.src === 'latihan') { setPath(m.path); setAddr(PRACTICE + (m.path === '/' ? '/login' : m.path)); }
+        else if (imp.current) setAddr(`proyek/${imp.current.path}${m.path !== '/' ? '#' + m.path : ''}`);
+      } else if (m.type === 'open') {
+        const href = String(m.href);
+        if (/^(https?:|mailto:|tel:|\/\/)/i.test(href)) { toast('Link ke situs lain tidak dibuka di sini.'); return; }
+        const im = imp.current;
+        if (!im) return;
+        const p = resolvePath(im.path, href.split(/[?#]/)[0]);
+        if (im.files[im.base + p]) loadImport(p); else toast(`File ${p} tidak ada di ZIP.`);
+      }
+    };
+    window.addEventListener('message', on);
+    return () => window.removeEventListener('message', on);
+  }, [loadImport]);
+
+  // Timer perekaman (REC-03).
+  useEffect(() => {
+    if (status !== 'rec') return;
+    const id = setInterval(() => patch((x) => ({ secs: x.secs + 1 })), 1000);
+    return () => clearInterval(id);
+  }, [status, patch]);
+
+  // ---------- sumber & navigasi ----------
+  const curAddr = () => (d.src === 'impor' && imp.current ? 'proyek/' + imp.current.path : PRACTICE + (path === '/' ? '/login' : path));
+  const setSrc = (src: Src) => {
+    if (status === 'rec') { setStatus('pause'); toast('Perekaman dijeda karena sumber diganti.'); }
+    patch({ src });
+    setHover('');
+    if (src === 'latihan') { setAddr(PRACTICE + path); pendingGo.current = path; setFrameKey((k) => k + 1); }
+    if (src === 'url') setAddr(d.url);
+    if (src === 'impor') setAddr(imp.current ? 'proyek/' + imp.current.path : '');
+  };
+  function openAddr(e: React.FormEvent) {
+    e.preventDefault();
+    const v = addr.trim();
+    if (!v) return;
+    patch((x) => ({ recent: [v, ...x.recent.filter((r) => r !== v)].slice(0, 5) }));
+    if (v.startsWith('proyek/') && imp.current) { loadImport(v.slice(7).split('#')[0]); return; }
+    const m = v.replace(/^https?:\/\//, '').match(/^([^/]*)(\/.*)?$/);
+    const host = v.startsWith('/') ? PRACTICE : m?.[1] ?? '';
+    if (host === PRACTICE) {
+      const p = (v.startsWith('/') ? v : m?.[2]) || '/login';
+      if (d.src !== 'latihan') { patch({ src: 'latihan' }); pendingGo.current = p; setFrameKey((k) => k + 1); } else post({ type: 'go', path: p });
+      if (status === 'rec') addGoto(PRACTICE + p);
+      return;
+    }
+    const url = /^https?:\/\//.test(v) ? v : 'https://' + v;
+    if (status === 'rec') setStatus('pause');
+    patch({ url, src: 'url' });
+    setAddr(url);
+  }
+  function back() {
+    if (d.src === 'impor' && imp.current?.hist.length) loadImport(imp.current.hist.pop()!, false);
+    else post({ type: 'back' });
+  }
+  function reload() {
+    if (d.src === 'latihan') pendingGo.current = path;
+    setFrameKey((k) => k + 1);
+  }
+
+  // ---------- impor ----------
+  async function importFile(f: File) {
+    await withLoad(async () => {
+      if (/\.json$/i.test(f.name)) {
+        let j: any;
+        try { j = JSON.parse(await f.text()); } catch { toast('File JSON tidak bisa dibaca.'); return; }
+        if (!Array.isArray(j?.steps)) { toast('Ini bukan file sesi QAtalyst.'); return; }
+        setSteps(() => j.steps.map((s: any) => ({ ...s, id: s.id ?? uid(), locators: s.locators ?? [] })));
+        patch({ name: j.name || f.name.replace(/\.json$/i, ''), savedId: null });
+        setStatus('done');
+        toast(`Sesi dimuat: ${j.steps.length} langkah.`);
+        return;
+      }
+      if (!/\.zip$/i.test(f.name)) { toast('Pilih file .json atau .zip.'); return; }
+      if (f.size > MAX_ZIP) { toast('ZIP lebih dari 20 MB.'); return; }
+      let files: Record<string, Uint8Array>;
+      try { files = unzipSync(new Uint8Array(await f.arrayBuffer())); } catch { toast('ZIP tidak bisa dibuka.'); return; }
+      const idx = Object.keys(files).filter((p) => /(^|\/)index\.html?$/i.test(p)).sort((a, b) => a.length - b.length)[0];
+      if (!idx) { toast('index.html tidak ditemukan di ZIP.'); return; }
+      const base = idx.includes('/') ? idx.slice(0, idx.lastIndexOf('/') + 1) : '';
+      imp.current = { files, base, name: f.name, path: idx.slice(base.length), hist: [] };
+      patch({ src: 'impor' });
+      loadImport(idx.slice(base.length), false);
+      toast('Proyek dimuat. Tekan Start untuk merekam.');
+    }, 'Mengimpor');
+  }
+
+  // ---------- kontrol (REC-03..05) ----------
+  function start() {
+    if (d.src === 'url') { toast('Merekam situs lain butuh ekstensi. Pakai halaman latihan atau impor proyek.'); return; }
+    if (d.src === 'impor' && !imp.current) { toast('Impor proyek dulu.'); return; }
+    if (status !== 'pause') addGoto(curAddr());
+    setStatus('rec');
+    toast(status === 'pause' ? 'Lanjut merekam.' : 'Merekam. Klik dan isi form seperti biasa.');
+    bugiSay(status === 'pause' ? 'Lanjut. Aku catat lagi.' : 'Merekam. Alt + klik untuk membuat assertion.');
+  }
+  function pause() { setStatus('pause'); setHover(''); bugiSay('Dijeda. Halaman tetap bisa dipakai, aksi tidak dicatat.'); }
+  function stop() {
+    setStatus('done'); setHover('');
+    const n = d.steps.filter((s) => s.locators.length).length;
+    toast(`Selesai. ${n} locator siap disalin.`);
+    bugiSay(n ? 'Selesai. Salin satu-satu atau semua sekaligus.' : 'Belum ada langkah. Tekan Start lagi kalau mau lanjut.');
+  }
+
+  // ---------- panel ----------
+  const rows = d.steps.filter((s) => s.locators.length);
+  const lineOf = (s: Step) => (d.showAct && isCode(d.fmt) ? actionLine(d.fmt, s) : null) ?? stepLocator(d.fmt, s)?.text ?? '';
+  async function copyOne(id: string, text: string) {
+    await copyText(text);
+    setCopied(id);
+    setTimeout(() => setCopied((c) => (c === id ? null : c)), 1600);
+    bugiSay('Tersalin. Tempel di test-mu.');
+  }
+  function copyAll() {
+    if (!rows.length) { toast('Belum ada locator.'); return; }
+    const cm = d.fmt === 'sep' ? '#' : '//';
+    const src = d.showAct && isCode(d.fmt) ? d.steps : rows;
+    const txt = src.map((s) => { const l = lineOf(s); return l && isCode(d.fmt) && s.name ? `${l}  ${cm} ${s.name}` : l; }).filter(Boolean).join('\n');
+    copyText(txt, `${rows.length} locator tersalin.`);
+  }
+  function clearAll() {
+    if (!d.steps.length) return;
+    const prev = d;
+    setSteps(() => []);
+    patch({ secs: 0, savedId: null });
+    setStatus('siap');
+    toast('Semua langkah dihapus.', 'Urungkan', () => { setD(prev); setStatus('done'); });
+  }
+  function undoLast() {
+    const prev = undo.current.pop();
+    if (prev) patch({ steps: prev });
+  }
+  async function save() {
+    if (!user) {
+      setStatus((s) => (s === 'rec' ? 'pause' : s));
+      toast('Masuk dulu untuk menyimpan. Rekamanmu tetap ada.');
+      router.push('/login?next=/recorder');
+      return;
+    }
+    if (!d.steps.length) { toast('Belum ada langkah untuk disimpan.'); return; }
+    await withLoad(async () => {
+      const name = d.name.trim() && d.name !== 'Sesi baru' ? d.name.trim().slice(0, 120) : `Sesi ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}, ${d.src === 'impor' ? imp.current?.name ?? 'proyek' : PRACTICE}`;
+      const data = { steps: d.steps, fmt: d.fmt, src: d.src, showAct: d.showAct };
+      const sb = supabase();
+      const r = d.savedId
+        ? await sb.from('sessions').update({ name, data }).eq('id', d.savedId).select('id').single()
+        : await sb.from('sessions').insert({ name, data }).select('id').single();
+      if (r.error) { toast(/size|check/i.test(r.error.message) ? 'Sesi terlalu besar untuk disimpan.' : `Gagal menyimpan: ${r.error.message}`); return; }
+      patch({ savedId: r.data.id, name });
+      logActivity('save', { session: r.data.id, steps: d.steps.length });
+      toast(d.savedId ? 'Perubahan disimpan.' : 'Tersimpan. Buka lagi dari menu Tersimpan.');
+    }, 'Menyimpan');
+  }
+  function sessionJson() {
+    if (!d.steps.length) { toast('Belum ada langkah.'); return; }
+    const slug = d.name.toLowerCase().replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'qatalyst';
+    download(`sesi-${slug}.json`, JSON.stringify({ qatalyst: 1, name: d.name, created: new Date().toISOString(), steps: d.steps }, null, 2), 'application/json');
+  }
+
+  const hoverText = hover && status === 'rec' ? hover : status === 'rec' ? 'Arahkan kursor ke elemen. Alt + klik untuk assertion.' : status === 'pause' ? 'Dijeda. Halaman tetap bisa dipakai, aksi tidak dicatat.' : 'Tekan Start, lalu klik di halaman.';
+  const frameDoc = d.src === 'latihan' ? practice : d.src === 'impor' && imp.current ? doc : '';
+  let n = 0;
+
+  return (
+    <main className="wrap page">
+      <div className="page-head">
+        <h1>Recorder</h1>
+        <div className="seg" role="tablist" aria-label="Sumber rekaman">
+          {([['latihan', 'Halaman latihan'], ['url', 'URL'], ['impor', 'Impor proyek']] as const).map(([k, l]) => (
+            <button key={k} role="tab" aria-selected={d.src === k} onClick={() => d.src !== k && setSrc(k)}>{l}</button>
+          ))}
+        </div>
+      </div>
+      <div className="rgrid">
+        <div>
+        <section className="browser" aria-label="Browser rekaman">
+          <div className="bbar">
+            <button className="ibtn" onClick={back} aria-label="Kembali" disabled={d.src === 'url'}><Icon name="back" /></button>
+            <button className="ibtn" onClick={reload} aria-label="Muat ulang" disabled={d.src === 'url'}><Icon name="reload" /></button>
+            <form className="addr" onSubmit={openAddr}>
+              <input value={addr} onChange={(e) => setAddr(e.target.value)} list="recent" spellCheck={false} autoComplete="off" aria-label="Alamat halaman" placeholder="https://staging.situsmu.com" />
+              <datalist id="recent">{d.recent.map((r) => <option key={r} value={r} />)}</datalist>
+              <button className="btn go sm">Buka</button>
+            </form>
+          </div>
+          <div className="ctl">
+            <button className="btn go sm" onClick={start} disabled={status === 'rec'}><Icon name="play" size={16} />{status === 'pause' ? 'Lanjut' : 'Start'}</button>
+            <button className="btn ghost sm" onClick={pause} disabled={status !== 'rec'}><Icon name="pause" size={16} />Pause</button>
+            <button className="btn ghost sm" onClick={stop} disabled={status !== 'rec' && status !== 'pause'}><Icon name="stop" size={16} />Stop</button>
+            <div className="stat">
+              <span className={`status ${status === 'siap' ? '' : status}`}><i aria-hidden="true" />{STATUS[status]}</span>
+              <span aria-label="Durasi rekaman">{mmss(d.secs)}</span>
+              <span>{rows.length} locator</span>
+            </div>
+          </div>
+          <div className="hoverbar" aria-live="off">{hoverText}</div>
+          <div className="view-area">
+            {d.src === 'url' ? (
+              <div className="center"><div className="box">
+                <div className="bugi-s"><Bugi /></div>
+                <h2>{d.url ? 'Butuh ekstensi QAtalyst Recorder' : 'Ketik alamat situs'}</h2>
+                <p className="note">{d.url ? `Browser tidak mengizinkan halaman ini membaca situs lain. Ekstensi untuk merekam ${d.url} sedang disiapkan.` : 'Contoh: https://staging.tokoanda.com/login'}</p>
+                {d.url && <div className="row" style={{ justifyContent: 'center' }}>
+                  <button className="btn dark sm" disabled><Icon name="puzzle" size={16} />Pasang ekstensi (segera)</button>
+                  <button className="btn soft sm" onClick={() => setSrc('latihan')}>Pakai halaman latihan</button>
+                </div>}
+              </div></div>
+            ) : d.src === 'impor' && !imp.current ? (
+              <div className="center">
+                <div className={`drop${over ? ' over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files[0]; if (f) importFile(f); }}>
+                  <Icon name="up" size={28} />
+                  <h2 style={{ fontSize: 20 }}>Impor proyek</h2>
+                  <p className="note">Sesi QAtalyst (.json) atau build web statis (.zip berisi index.html, maks. 20 MB). File dibaca di browser, tidak diunggah.</p>
+                  <button className="btn dark sm" onClick={() => fileIn.current?.click()}>Pilih file</button>
+                </div>
+              </div>
+            ) : frameDoc ? (
+              // NFR-04: halaman berjalan di origin terpisah (sandbox tanpa allow-same-origin), hanya bicara lewat postMessage.
+              <iframe key={`${d.src}-${frameKey}`} ref={frame} title="Halaman yang direkam" sandbox="allow-scripts allow-forms" srcDoc={frameDoc} />
+            ) : <div className="center"><p className="note">Memuat halaman latihan…</p></div>}
+          </div>
+        </section>
+        <Buddy first="Pilih sumber, tekan Start, lalu klik di halaman." />
+        </div>
+
+        <section className="panel" aria-label="Locator">
+          <div className="ph">
+            <div className="ph-top">
+              <h2>Locator</h2>
+              <select value={d.fmt} onChange={(e) => patch({ fmt: e.target.value })} aria-label="Format locator">
+                {Object.entries(LOCATOR_FORMATS).map(([k, v]) => <option key={k} value={k}>{v as string}</option>)}
+              </select>
+            </div>
+            <input className="name" value={d.name} onChange={(e) => patch({ name: e.target.value })} aria-label="Nama sesi" maxLength={120} />
+            <label className="chk"><input type="checkbox" checked={d.showAct} onChange={(e) => patch({ showAct: e.target.checked })} disabled={!isCode(d.fmt)} /> Tampilkan baris aksi</label>
+          </div>
+          <div className="pb">
+            {d.steps.length ? (
+              <ol className="lst">
+                {d.steps.map((s) => {
+                  if (!s.locators.length) return <li key={s.id} className="go-row"><Icon name="globe" size={15} />Buka {s.value}</li>;
+                  n += 1;
+                  const sl = stepLocator(d.fmt, s);
+                  const opts = s.locators.map((l, j) => ({ j, t: formatLocator(d.fmt, l) })).filter((o) => o.t != null);
+                  const act = d.showAct && isCode(d.fmt) ? actionLine(d.fmt, s) : null;
+                  const score = sl?.locator.score ?? 0;
+                  const text = act ?? sl?.text ?? '';
+                  return (
+                    <li key={s.id} className="it">
+                      <span className="it-n">{n}</span>
+                      <div>
+                        <div className="it-h">{ACT[s.type] ?? s.type} <span className="el">{s.name}</span>
+                          {s.meta?.masked && <span className="tag">rahasia</span>}
+                          {sl?.locator.dup && <span className="tag warn">tidak unik</span>}
+                        </div>
+                        <code>{sl?.text ?? 'Tidak tersedia di format ini'}</code>
+                        {act && <code className="act">{act}</code>}
+                        <div className="it-tools">
+                          {opts.length > 1 && (
+                            <select value={s.locators.indexOf(sl!.locator)} onChange={(e) => setD((x) => ({ ...x, steps: x.steps.map((y) => (y.id === s.id ? { ...y, sel: +e.target.value } : y)) }))} aria-label={`Locator lain untuk langkah ${n}`}>
+                              {opts.map((o) => <option key={o.j} value={o.j}>{o.t}</option>)}
+                            </select>
+                          )}
+                          <span className={`meter${score < 50 ? ' weak' : ''}`} title="Skor stabilitas"><i><b style={{ width: `${score}%` }} /></i>{score}</span>
+                        </div>
+                      </div>
+                      <div className="it-side">
+                        <button className={`copy${copied === s.id ? ' done' : ''}`} onClick={() => copyOne(s.id, text)} disabled={!text} aria-label={`Salin locator ${n}`}><Icon name={copied === s.id ? 'check' : 'copy'} size={15} />{copied === s.id ? 'Tersalin' : 'Salin'}</button>
+                        <button className="ibtn" onClick={() => setSteps((x) => x.filter((y) => y.id !== s.id))} aria-label={`Hapus langkah ${n}`}><Icon name="x" size={16} /></button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <div className="empty"><div className="bugi-s"><Bugi /></div><p>Belum ada locator. Tekan Start, lalu klik di halaman.</p></div>
+            )}
+            <div ref={listEnd} />
+          </div>
+          <div className="pf">
+            <button className="btn dark sm" onClick={copyAll}><Icon name="copy" />Salin semua</button>
+            {user
+              ? <button className="btn soft sm" onClick={save}><Icon name="save" />Simpan</button>
+              : <button className="btn locked sm" onClick={save} title="Masuk dulu untuk menyimpan"><Icon name="lock" />Simpan</button>}
+            <button className="btn ghost sm" onClick={sessionJson}><Icon name="down" />Sesi .json</button>
+            <button className="ibtn" onClick={undoLast} disabled={!undo.current.length} aria-label="Urungkan" title="Urungkan"><Icon name="undo" /></button>
+            <button className="ibtn" onClick={clearAll} disabled={!d.steps.length} aria-label="Hapus semua langkah" title="Hapus semua"><Icon name="trash" /></button>
+          </div>
+        </section>
+      </div>
+      <input ref={fileIn} type="file" accept=".json,.zip" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(f); e.target.value = ''; }} />
+    </main>
+  );
+}

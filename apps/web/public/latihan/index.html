@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toko Salju</title>
+<style>
+:root{--forest:#083209;--mint:#EFFBEA;--leaf:#A6E3A8;--orange:#FF6B1A;--card:color-mix(in srgb,var(--leaf) 32%,var(--mint));--line:color-mix(in srgb,var(--forest) 18%,var(--mint));--edge:color-mix(in srgb,var(--forest) 58%,var(--mint));--muted:color-mix(in srgb,var(--forest) 80%,var(--mint))}
+*{box-sizing:border-box}
+body{margin:0;background:var(--mint);color:var(--forest);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1{font-size:24px;margin:0 0 12px;letter-spacing:-.02em}
+input,select{font:inherit;color:inherit;width:100%;min-height:44px;border:1.5px solid var(--edge);border-radius:10px;padding:0 12px;background:var(--mint)}
+input[type=checkbox]{width:18px;min-height:18px;height:18px;accent-color:var(--forest)}
+:focus-visible{outline:3px solid var(--forest);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1.5px solid var(--line);position:sticky;top:0;background:var(--mint);z-index:2}
+.top nav{display:flex;gap:16px}
+.top a{font-weight:650;font-size:14px;color:var(--forest);text-decoration:none}
+.pad{padding:18px}
+.narrow{max-width:360px;margin:28px auto;padding:0 18px}
+label{display:block;font-weight:650;font-size:14px;margin:12px 0 6px}
+.check{display:flex;gap:8px;align-items:center;font-weight:500}
+.err{font-weight:700;font-size:14px;min-height:20px;margin:8px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--forest);color:var(--mint);font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
+.btn.full{width:100%}.btn.sm{min-height:36px;padding:0 14px;font-size:14px}
+.btn.line{background:none;color:var(--forest);border:1.5px solid var(--edge)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+.chip{border:1.5px solid var(--edge);background:none;color:var(--forest);border-radius:9px;padding:7px 13px;font:inherit;font-weight:650;font-size:14px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--leaf);border-color:var(--forest)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.card{background:var(--card);border-radius:16px;padding:12px;display:grid;gap:6px}
+.card svg{width:100%;height:84px}
+.card h2{font-size:15px;margin:0}
+.price{font-weight:800}.price.big{font-size:22px;margin:0}
+.hero{background:var(--card);border-radius:16px;display:grid;place-items:center;padding:10px;margin:10px 0 14px}
+.hero svg{width:min(320px,90%);height:140px}
+select{max-width:200px}
+.qty{display:flex;align-items:center;gap:10px;margin:14px 0}
+.qty button{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--edge);background:none;color:var(--forest);font-size:20px;cursor:pointer}
+.qty output{min-width:24px;text-align:center;font-weight:700}
+.links{display:flex;flex-wrap:wrap;gap:16px;margin-top:16px}
+.links a{color:var(--forest);font-weight:650;font-size:14px}
+.back{display:inline-flex;gap:6px;color:var(--muted);font-weight:650;text-decoration:none}
+.row{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1.5px solid var(--line)}
+table{width:100%;border-collapse:collapse;margin:8px 0 16px;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1.5px solid var(--line)}
+.msg{margin-top:10px;font-weight:700;min-height:22px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const PROD=[
+  {s:'flex-board',n:'Flex Board',p:750000,c:'Papan',d:'Papan all-mountain dengan flex sedang.',img:'<svg viewBox="0 0 160 80" aria-hidden="true"><g transform="rotate(-14 80 40)"><rect x="8" y="32" width="144" height="20" rx="10" fill="#083209"/><rect x="8" y="40" width="144" height="4" fill="#FF6B1A"/><rect x="42" y="20" width="16" height="18" rx="5" fill="#A6E3A8" stroke="#083209" stroke-width="3"/><rect x="100" y="20" width="16" height="18" rx="5" fill="#A6E3A8" stroke="#083209" stroke-width="3"/></g></svg>'},
+  {s:'kacamata-polar',n:'Kacamata Polar',p:420000,c:'Kacamata',d:'Lensa anti-embun, tali bisa diatur.',img:'<svg viewBox="0 0 160 80" aria-hidden="true"><path d="M14 38h132" stroke="#083209" stroke-width="7" stroke-linecap="round"/><rect x="38" y="20" width="84" height="38" rx="19" fill="#083209"/><rect x="44" y="25" width="34" height="28" rx="14" fill="#FF6B1A"/><rect x="82" y="25" width="34" height="28" rx="14" fill="#FF6B1A"/></svg>'},
+  {s:'helm-ridge',n:'Helm Ridge',p:560000,c:'Helm',d:'Ringan, ventilasi bisa dibuka-tutup.',img:'<svg viewBox="0 0 160 80" aria-hidden="true"><path d="M40 62a40 40 0 0 1 80 0z" fill="#FF6B1A"/><path d="M52 62h56v8H52z" fill="#083209"/><path d="M70 30h20M64 40h32" stroke="#083209" stroke-width="4" stroke-linecap="round" opacity=".5"/></svg>'}
+];
+const S={cat:'Semua',q:'',cart:[],qty:1,size:'155',err:'',msg:''};
+const rp=n=>'Rp'+Number(n).toLocaleString('id-ID');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const go=p=>{location.hash=p};
+const head=()=>`<header class="top"><strong>Toko Salju</strong><nav><a href="#/produk">Produk</a><a href="#/keranjang" data-testid="cart-link">Keranjang (${S.cart.reduce((a,i)=>a+i.q,0)})</a></nav></header>`;
+function grid(){
+  const list=PROD.filter(x=>(S.cat==='Semua'||x.c===S.cat)&&x.n.toLowerCase().includes(S.q.toLowerCase()));
+  return list.map(x=>`<article class="card" data-testid="product-${x.s}">${x.img}<h2>${x.n}</h2><span class="price">${rp(x.p)}</span><a class="btn sm" href="#/produk/${x.s}" aria-label="Lihat ${x.n}">Lihat</a></article>`).join('')||'<p>Produk tidak ditemukan.</p>';
+}
+function page(p){
+  if(p==='/'||p==='/login')return `<main class="narrow"><h1>Masuk ke Toko Salju</h1><form id="login" novalidate><label for="email">Email</label><input id="email" type="email" placeholder="nama@email.com"><label for="password">Kata sandi</label><input id="password" type="password" placeholder="Minimal 6 karakter"><label class="check"><input id="remember" type="checkbox"> Ingat saya</label><p class="err" role="alert">${esc(S.err)}</p><button class="btn full" data-testid="login-submit">Masuk</button></form></main>`;
+  if(p==='/produk')return `${head()}<main class="pad"><h1>Perlengkapan ski</h1><input id="search" type="search" placeholder="Cari produk" aria-label="Cari produk" value="${esc(S.q)}"><div class="chips" role="group" aria-label="Kategori">${['Semua','Papan','Kacamata','Helm'].map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${S.cat===c}">${c}</button>`).join('')}</div><div class="grid" id="grid">${grid()}</div></main>`;
+  if(p.startsWith('/produk/')){const x=PROD.find(y=>y.s===p.slice(8));if(!x)return nf();return `${head()}<main class="pad"><a class="back" href="#/produk">Kembali</a><div class="hero">${x.img}</div><h1>${x.n}</h1><p class="price big">${rp(x.p)}</p><p>${x.d}</p>${x.c==='Papan'?`<label for="size">Ukuran</label><select id="size">${['150','155','160'].map(s=>`<option value="${s}" ${S.size===s?'selected':''}>${s} cm</option>`).join('')}</select>`:''}<div class="qty"><button data-q="-1" aria-label="Kurangi jumlah">−</button><output id="qty" aria-label="Jumlah">${S.qty}</output><button data-q="1" aria-label="Tambah jumlah">+</button></div><button class="btn" data-testid="add-to-cart" data-add="${x.s}">Tambah ke keranjang</button><p class="msg" role="status">${esc(S.msg)}</p><div class="links">${x.c==='Papan'?'<a href="#/panduan-ukuran" target="_blank">Panduan ukuran</a>':''}<a href="#" download="spesifikasi-${x.s}.pdf" id="dl">Unduh spesifikasi (PDF)</a></div></main>`}
+  if(p==='/keranjang'){const items=S.cart.map(i=>({...i,x:PROD.find(y=>y.s===i.s)}));const tot=items.reduce((a,i)=>a+i.x.p*i.q,0);return `${head()}<main class="pad"><h1>Keranjang</h1>${items.length?items.map(i=>`<div class="row"><span>${i.x.n}${i.size?' ('+i.size+' cm)':''} x ${i.q}</span><strong>${rp(i.x.p*i.q)}</strong></div>`).join('')+`<div class="row"><strong>Total</strong><strong class="price" data-testid="cart-total">${rp(tot)}</strong></div><p style="margin-top:16px"><button class="btn" data-testid="checkout" id="pay">Bayar sekarang</button></p>`:'<p>Keranjang masih kosong.</p><a class="btn" href="#/produk">Lihat produk</a>'}</main>`}
+  if(p==='/selesai')return `${head()}<main class="pad"><h1>Pesanan diterima</h1><p>Terima kasih. Pesananmu sedang disiapkan.</p><p style="margin-top:16px"><a class="btn line" href="#/produk">Belanja lagi</a></p></main>`;
+  if(p==='/panduan-ukuran')return `${head()}<main class="pad"><h1>Panduan ukuran papan</h1><table><thead><tr><th>Tinggi badan</th><th>Panjang papan</th></tr></thead><tbody><tr><td>150 sampai 165 cm</td><td>145 sampai 150 cm</td></tr><tr><td>165 sampai 178 cm</td><td>151 sampai 156 cm</td></tr><tr><td>178 cm ke atas</td><td>157 sampai 162 cm</td></tr></tbody></table><a class="btn line" href="#/produk/flex-board">Kembali ke Flex Board</a></main>`;
+  return nf();
+}
+const nf=()=>`${head()}<main class="pad"><h1>Halaman tidak ditemukan</h1><p>Coba /login, /produk, atau /keranjang.</p></main>`;
+const path=()=>location.hash.slice(1)||'/';
+function render(){document.getElementById('root').innerHTML=page(path());window.scrollTo(0,0)}
+window.addEventListener('hashchange',()=>{S.msg='';render()});
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='login')return;
+  const em=document.getElementById('email').value.trim(),pw=document.getElementById('password').value;
+  if(!em||!pw){S.err='Isi email dan kata sandi dulu.';document.querySelector('.err').textContent=S.err;return}
+  S.err='';go('/produk');
+});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,a');if(!t)return;
+  if(t.dataset.cat){S.cat=t.dataset.cat;render();return}
+  if(t.dataset.q){S.qty=Math.min(9,Math.max(1,S.qty+ +t.dataset.q));document.getElementById('qty').textContent=S.qty;return}
+  if(t.dataset.add){const x=PROD.find(y=>y.s===t.dataset.add),sz=x.c==='Papan'?S.size:'';const ex=S.cart.find(i=>i.s===x.s&&i.size===sz);if(ex)ex.q+=S.qty;else S.cart.push({s:x.s,q:S.qty,size:sz});S.msg='Masuk ke keranjang.';render();return}
+  if(t.id==='pay'){S.cart=[];go('/selesai');return}
+  if(t.id==='dl'){e.preventDefault();document.querySelector('.msg').textContent=t.getAttribute('download')+' diunduh (contoh).';return}
+  // Halaman ini berjalan di sandbox tanpa izin pop-up: "tab baru" dibuka di tempat.
+  if(t.target==='_blank'){e.preventDefault();go(t.getAttribute('href').slice(1))}
+});
+document.addEventListener('input',e=>{if(e.target.id==='search'){S.q=e.target.value;document.getElementById('grid').innerHTML=grid()}});
+document.addEventListener('change',e=>{if(e.target.id==='size')S.size=e.target.value});
+render();
+</script>
+</body>
+</html>

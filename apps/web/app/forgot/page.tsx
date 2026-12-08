@@ -2,25 +2,27 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase/client';
+import { withLoad } from '@/components/ui';
 
 export default function Forgot() {
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState('');
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const email = new FormData(e.currentTarget).get('email') as string;
-    const { error } = await supabase().auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/auth/callback?next=/reset` });
-    if (error) setErr(error.message); else setSent(true);
+    const email = String(new FormData(e.currentTarget).get('email')).trim();
+    const { error } = await withLoad(() => supabase().auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/auth/callback?next=/reset` }), 'Mengirim');
+    if (error) setErr(/rate|limit/i.test(error.message) ? 'Terlalu sering. Coba lagi beberapa menit lagi.' : error.message); else setSent(true);
   }
   return (
-    <div className="auth"><form className="box" onSubmit={submit}>
-      <h1>Lupa password</h1>
-      {sent ? <div className="notice">Jika email terdaftar, link reset sudah dikirim. Link berlaku 30 menit.</div> : <>
-        <label className="f"><span>Email kantor</span><input name="email" type="email" required autoFocus /></label>
-        {err && <div className="notice bad err" role="alert">{err}</div>}
-        <button className="primary">Kirim link reset</button>
+    <main className="auth-single"><form className="auth-box" onSubmit={submit}>
+      <h1>Lupa kata sandi</h1>
+      {sent ? <div className="notice" role="status">Kalau email itu terdaftar, link untuk membuat kata sandi baru sudah dikirim.</div> : <>
+        <p className="muted">Kami kirim link untuk membuat kata sandi baru.</p>
+        <label className="f">Email<input name="email" type="email" autoComplete="email" required autoFocus /></label>
+        <p className="field-err" role="alert">{err}</p>
+        <button className="btn dark block">Kirim link</button>
       </>}
-      <Link href="/login" className="muted">Kembali ke login</Link>
-    </form></div>
+      <Link href="/login" className="note">Kembali ke halaman masuk</Link>
+    </form></main>
   );
 }

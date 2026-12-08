@@ -1,11 +1,13 @@
 {
   "name": "qatalyst",
   "private": true,
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "dev": "npm run dev -w @qatalyst/web",
     "build": "npm run build -w @qatalyst/web",
-    "test": "npm test -w @qatalyst/core && npm test -w qatalyst-agent",
-    "agent": "node apps/agent/src/cli.js"
+    "test": "npm test -w @qatalyst/core"
   }
 }

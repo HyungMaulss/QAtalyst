@@ -1,8 +1,8 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PUBLIC = ['/login', '/forgot', '/reset', '/auth', '/playground', '/api/ingest', '/api/demo', '/api/cron'];
-const HOURS = Number(process.env.SESSION_HOURS || 8);
+// Hanya halaman ini yang butuh akun; sisanya publik (BRD: tamu boleh merekam dan menyalin).
+const PRIVATE = ['/tersimpan', '/akun', '/admin'];
 
 export async function proxy(req: NextRequest) {
   let res = NextResponse.next({ request: req });
@@ -16,25 +16,14 @@ export async function proxy(req: NextRequest) {
       },
     },
   });
+  // Selalu dipanggil agar token sesi diperbarui.
   const { data: { user } } = await sb.auth.getUser();
   const path = req.nextUrl.pathname;
-  const isPublic = path === '/' || PUBLIC.some((p) => path.startsWith(p));
-
-  if (user) {
-    // AUTH-06: sesi dibatasi SESSION_HOURS sejak login, walau refresh token masih berlaku.
-    const at = Number(req.cookies.get('qa_auth_at')?.value || 0);
-    if (!at || Date.now() - at > HOURS * 3600_000) {
-      await sb.auth.signOut();
-      const r = NextResponse.redirect(new URL('/login?expired=1', req.url));
-      res.cookies.getAll().forEach((c) => r.cookies.set(c));
-      r.cookies.delete('qa_auth_at');
-      return r;
-    }
-    if (path === '/' || path === '/login') return NextResponse.redirect(new URL('/dashboard', req.url));
-  } else if (!isPublic) {
+  if (!user && PRIVATE.some((p) => path === p || path.startsWith(p + '/'))) {
     return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(path)}`, req.url));
   }
+  if (user && path === '/login') return NextResponse.redirect(new URL(req.nextUrl.searchParams.get('next')?.startsWith('/') ? req.nextUrl.searchParams.get('next')! : '/recorder', req.url));
   return res;
 }
 
-export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.png|logo.png).*)'] };
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.png|logo.png|latihan/|api/cron).*)'] };
