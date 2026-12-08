@@ -7,6 +7,7 @@ import { createAccount, resetPassword, setActive } from './actions';
 
 type P = { id: string; email: string; full_name: string | null; role: string; active: boolean; created_at: string };
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+const initials = (u: P) => (u.full_name || u.email).split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
 const genPass = () => Array.from(crypto.getRandomValues(new Uint32Array(12)), (x) => ABC[x % ABC.length]).join('');
 
 export default function Accounts() {
@@ -56,12 +57,14 @@ export default function Accounts() {
 
   return (
     <>
-      <div className="filters">
-        <input type="search" placeholder="Cari email atau nama" aria-label="Cari akun" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button className="btn go sm" style={{ minWidth: 0, marginLeft: 'auto' }} onClick={() => { setForm(!form); setPass(genPass()); setErr(''); }} aria-expanded={form}><Icon name="plus" />Tambah akun</button>
+      <div className="toolbar">
+        <input className="search" type="search" placeholder="Cari email atau nama" aria-label="Cari akun" value={q} onChange={(e) => setQ(e.target.value)} />
+        {users.data && <span className="note" role="status">{users.data.length} akun</span>}
+        <button className="btn go sm" onClick={() => { setForm(!form); setPass(genPass()); setErr(''); }} aria-expanded={form}><Icon name="plus" />Tambah akun</button>
       </div>
       {form && (
         <form className="card adm-form" onSubmit={create}>
+          <h2 className="full">Akun baru</h2>
           <label className="f">Nama<input name="name" autoComplete="off" required autoFocus /></label>
           <label className="f">Email<input name="email" type="email" autoComplete="off" required /></label>
           <label className="f">Kata sandi awal
@@ -71,7 +74,7 @@ export default function Accounts() {
             </span>
           </label>
           <label className="f">Peran<select name="role" defaultValue="user"><option value="user">Pengguna</option><option value="admin">Superadmin</option></select></label>
-          <p className="field-err full" role="alert">{err && <><Icon name="alert" size={16} />{err}</>}</p>
+          {err && <p className="field-err full" role="alert"><Icon name="alert" size={16} />{err}</p>}
           <div className="row full"><button className="btn dark sm">Buat akun</button><button type="button" className="btn ghost sm" onClick={() => setForm(false)}>Batal</button></div>
         </form>
       )}
@@ -87,19 +90,20 @@ export default function Accounts() {
       <ErrorNote error={users.error} retry={users.reload} />
       <div className="table-wrap">
         {users.loading ? <p className="note" style={{ padding: 16 }} role="status">Memuat akun…</p> : !(users.data ?? []).length ? <p className="note" style={{ padding: 16 }}>Tidak ada akun yang cocok.</p> : (
-          <table>
-            <thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Status</th><th>Dibuat</th><th><span className="sr-only">Aksi</span></th></tr></thead>
+          <table className="rtable">
+            <thead><tr><th>Akun</th><th>Peran</th><th>Status</th><th>Dibuat</th><th><span className="sr-only">Aksi</span></th></tr></thead>
             <tbody>{users.data!.map((u) => {
               const self = u.id === me;
               return (
                 <tr key={u.id}>
-                  <td>{u.full_name ?? '–'}{self && <span className="tag warn" style={{ marginLeft: 6 }}>kamu</span>}</td>
-                  <td style={{ overflowWrap: 'anywhere' }}>{u.email}</td>
-                  <td><select aria-label={`Peran ${u.email}`} value={u.role} disabled={self} style={{ width: 'auto' }} onChange={(e) => role(u, e.target.value)}>
+                  <td className="wide"><div className="who"><span className="av" aria-hidden="true">{initials(u)}</span><div>
+                    <b>{u.full_name || 'Tanpa nama'}</b>{self && <span className="tag">kamu</span>}<small>{u.email}</small>
+                  </div></div></td>
+                  <td data-label="Peran"><select aria-label={`Peran ${u.email}`} value={u.role} disabled={self} style={{ width: 'auto' }} onChange={(e) => role(u, e.target.value)}>
                     <option value="user">Pengguna</option><option value="admin">Superadmin</option></select></td>
-                  <td><span className={u.active ? 'tag' : 'tag off'}>{u.active ? 'Aktif' : 'Nonaktif'}</span></td>
-                  <td className="note">{fmtDate(u.created_at)}</td>
-                  <td><div className="row" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
+                  <td data-label="Status"><span className={u.active ? 'tag' : 'tag off'}>{u.active ? 'Aktif' : 'Nonaktif'}</span></td>
+                  <td data-label="Dibuat" className="note">{fmtDate(u.created_at)}</td>
+                  <td className="wide"><div className="acts">
                     <button className="btn ghost sm" onClick={() => reset(u)}>{armed === u.id ? 'Klik lagi untuk reset' : 'Reset sandi'}</button>
                     {!self && <button className="btn ghost sm" onClick={() => toggle(u)}>{u.active ? 'Nonaktifkan' : 'Aktifkan'}</button>}
                   </div></td>

@@ -204,7 +204,7 @@ kbd { display: inline-block; font: 600 12.5px/1.6 var(--mono); padding: 0 6px; m
 
 /* ---------- Halaman aplikasi ---------- */
 .page-head { padding: 22px 0 16px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
-.page-head h1 { font-size: clamp(30px, 3.4vw, 40px); font-weight: 800; }
+.page-head h1 { font-size: clamp(26px, 2.6vw, 32px); font-weight: 750; }
 .page { padding-bottom: 56px; }
 
 /* Recorder */
@@ -241,8 +241,14 @@ kbd { display: inline-block; font: 600 12.5px/1.6 var(--mono); padding: 0 6px; m
 .ph h2 { font-size: 20px; font-weight: 800; }
 .ph select { min-height: 40px; font-size: 15px; width: auto; }
 .ph input.name { min-height: 40px; font-weight: 700; }
+.ph label.f { font-size: 13px; color: var(--muted); }
+.ph-tools { display: flex; align-items: center; gap: 6px; }
+.ph-tools .chk { margin-right: auto; }
 .pb { padding: 4px 16px 12px; overflow: auto; flex: 1; }
 .pf { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-top: 1.5px solid var(--line); }
+@media (max-width: 560px) { .pf > * { flex: 1 1 auto; } .pf .um > .btn { width: 100%; } }
+/* Satu kolom: Bugi pendamping sudah tampil di atas panel, jadi Bugi di daftar kosong tidak perlu. */
+@media (max-width: 1040px) { .panel .empty .bugi-s { display: none; } }
 .lst { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .it { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; padding: 11px; border-radius: 14px; background: var(--mint); }
 .it-n { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--leaf); font-weight: 800; font-size: 12.5px; }
@@ -282,10 +288,12 @@ kbd { display: inline-block; font: 600 12.5px/1.6 var(--mono); padding: 0 6px; m
 .sv small { color: var(--muted); font-size: 13.5px; }
 .sv input { min-height: 40px; font-weight: 700; }
 @media (max-width: 560px) { .sv { grid-template-columns: minmax(0, 1fr); } }
-.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
-.tabs a { padding: 9px 14px; border-radius: 10px; text-decoration: none; font-weight: 650; color: var(--muted); }
-.tabs a:hover { color: var(--forest); background: var(--card); }
-.tabs a[aria-current='page'] { background: var(--forest); color: var(--mint); }
+.adm-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 32px; margin: 22px 0 20px; border-bottom: 1.5px solid var(--line); }
+.adm-head h1 { font-size: clamp(26px, 2.6vw, 32px); font-weight: 750; padding-bottom: 12px; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.tabs a { padding: 12px 12px 11px; border-bottom: 3px solid transparent; margin-bottom: -1.5px; text-decoration: none; font-weight: 650; color: var(--muted); }
+.tabs a:hover { color: var(--forest); }
+.tabs a[aria-current='page'] { color: var(--forest); border-bottom-color: var(--forest); }
 .table-wrap { overflow-x: auto; background: var(--card); border-radius: var(--r-card); }
 table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 th, td { text-align: left; padding: 11px 14px; border-bottom: 1.5px solid var(--line); vertical-align: middle; }
@@ -308,3 +316,46 @@ pre.code { background: var(--mint); border-radius: 10px; padding: 10px; font-siz
 .retention { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 16px; font-weight: 600; }
 .retention input { width: 96px; min-height: 40px; }
 .retention .note { flex-basis: 100%; font-weight: 400; }
+
+/* ---------- Admin ---------- */
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 16px; }
+.toolbar .search { width: min(320px, 100%); }
+.toolbar .btn { margin-left: auto; }
+.adm-form h2 { font-size: 18px; font-weight: 700; }
+.who { display: flex; gap: 12px; align-items: center; }
+.who .av { width: 34px; height: 34px; border-radius: 10px; font-size: 13px; flex: none; }
+.who b { font-weight: 650; margin-right: 6px; }
+.who small { display: block; color: var(--muted); font-size: 13.5px; overflow-wrap: anywhere; }
+.acts { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.filters .fl { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 650; }
+.filters .fl input { width: 172px; min-width: 0; }
+.filters select { max-width: 200px; }
+.filters > .btn { margin-left: auto; }
+/* Di layar kecil, baris tabel jadi kartu berlabel. */
+@media (max-width: 760px) {
+  .rtable thead { display: none; }
+  .rtable, .rtable tbody { display: block; }
+  .rtable tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 14px; border-bottom: 1.5px solid var(--line); }
+  .rtable tr:last-child { border-bottom: 0; }
+  .rtable td { display: block; border: 0; padding: 0; }
+  .rtable td.wide { grid-column: 1 / -1; }
+  .rtable td[data-label]::before { content: attr(data-label); display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .rtable td select { width: 100%; }
+  .acts { justify-content: flex-start; }
+}
+.mhead, .mrow { display: grid; grid-template-columns: 140px minmax(140px, 1fr) 84px 52px 310px 92px; gap: 10px 14px; align-items: center; padding: 10px 16px; }
+.mhead { font-size: 13px; font-weight: 700; color: var(--muted); border-bottom: 1.5px solid var(--line); }
+.mrow + .mrow { border-top: 1.5px solid var(--line); }
+.mroute { font-size: 14px; overflow-wrap: anywhere; }
+.mf { display: grid; gap: 4px; }
+.mroles { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; min-width: 0; }
+.ml { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 860px) {
+  .mhead { display: none; }
+  .mrow { grid-template-columns: minmax(0, 1fr) 96px; padding: 16px; }
+  .mroute, .mroles, .mrow .chk { grid-column: 1 / -1; }
+  .mroute { font-weight: 600; }
+  .ml { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+  .mroles legend { width: 100%; margin-bottom: 4px; }
+  .mrow .btn { justify-self: start; }
+}

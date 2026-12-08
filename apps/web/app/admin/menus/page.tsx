@@ -23,25 +23,21 @@ export default function Menus() {
     <>
       <ErrorNote error={menus.error} retry={menus.reload} />
       <div className="table-wrap">
-        {menus.loading ? <p className="note" style={{ padding: 16 }} role="status">Memuat menu…</p> : (
-          <table>
-            <thead><tr><th>Route</th><th>Label</th><th>Urutan</th><th>Aktif</th><th>Terlihat oleh</th><th /></tr></thead>
-            <tbody>{(menus.data ?? []).map((m) => (
-              <tr key={m.id}>
-                <td className="mono">{m.route}</td>
-                <td colSpan={5} style={{ padding: 0 }}>
-                  <form onSubmit={(e) => save(e, m)} style={{ display: 'grid', gridTemplateColumns: 'minmax(140px,1fr) 90px 70px minmax(220px,auto) auto', gap: 10, alignItems: 'center', padding: '8px 14px' }}>
-                    <input name="label" defaultValue={m.label} aria-label={`Label ${m.route}`} maxLength={40} />
-                    <input name="sort" type="number" defaultValue={m.sort} aria-label={`Urutan ${m.route}`} />
-                    <input name="active" type="checkbox" defaultChecked={m.active} aria-label={`Aktifkan ${m.route}`} />
-                    <span className="row">{ROLES.map(([r, l]) => <label key={r} className="chk"><input type="checkbox" name={`r-${r}`} defaultChecked={m.roles.includes(r)} />{l}</label>)}</span>
-                    <button className="btn soft sm">Simpan</button>
-                  </form>
-                </td>
-              </tr>
-            ))}</tbody>
-          </table>
-        )}
+        {menus.loading ? <p className="note" style={{ padding: 16 }} role="status">Memuat menu…</p> : <>
+          <div className="mhead" aria-hidden="true"><span>Route</span><span>Label</span><span>Urutan</span><span>Aktif</span><span>Terlihat oleh</span><span /></div>
+          {(menus.data ?? []).map((m) => (
+            <form key={m.id} className="mrow" onSubmit={(e) => save(e, m)}>
+              <code className="mroute">{m.route}</code>
+              <label className="mf"><span className="ml">Label</span><input name="label" defaultValue={m.label} aria-label={`Label ${m.route}`} maxLength={40} /></label>
+              <label className="mf"><span className="ml">Urutan</span><input name="sort" type="number" defaultValue={m.sort} aria-label={`Urutan ${m.route}`} /></label>
+              <label className="chk"><input name="active" type="checkbox" defaultChecked={m.active} aria-label={`Aktifkan ${m.route}`} /><span className="ml">Aktif</span></label>
+              <fieldset className="mroles"><legend className="ml">Terlihat oleh</legend>
+                {ROLES.map(([r, l]) => <label key={r} className="chk"><input type="checkbox" name={`r-${r}`} defaultChecked={m.roles.includes(r)} />{l}</label>)}
+              </fieldset>
+              <button className="btn soft sm">Simpan</button>
+            </form>
+          ))}
+        </>}
       </div>
     </>
   );

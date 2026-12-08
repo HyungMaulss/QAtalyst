@@ -456,8 +456,12 @@ export default function RecorderPage() {
                 {Object.entries(LOCATOR_FORMATS).map(([k, v]) => <option key={k} value={k}>{v as string}</option>)}
               </select>
             </div>
-            <input className="name" value={d.name} onChange={(e) => patch({ name: e.target.value })} aria-label="Nama sesi" maxLength={120} />
-            <label className="chk"><input type="checkbox" checked={d.showAct} onChange={(e) => patch({ showAct: e.target.checked })} disabled={!isCode(d.fmt)} /> Tampilkan baris aksi</label>
+            <label className="f">Nama sesi<input className="name" value={d.name} onChange={(e) => patch({ name: e.target.value })} maxLength={120} /></label>
+            <div className="ph-tools">
+              <label className="chk"><input type="checkbox" checked={d.showAct} onChange={(e) => patch({ showAct: e.target.checked })} disabled={!isCode(d.fmt)} /> Tampilkan baris aksi</label>
+              <button className="ibtn" onClick={undoLast} disabled={!undo.current.length} aria-label="Urungkan" title="Urungkan"><Icon name="undo" /></button>
+              <button className="ibtn" onClick={clearAll} disabled={!d.steps.length} aria-label="Hapus semua langkah" title="Hapus semua"><Icon name="trash" /></button>
+            </div>
           </div>
           <div className="pb">
             {d.steps.length ? (
@@ -519,8 +523,6 @@ export default function RecorderPage() {
                 </div>
               )}
             </div>
-            <button className="ibtn" onClick={undoLast} disabled={!undo.current.length} aria-label="Urungkan" title="Urungkan"><Icon name="undo" /></button>
-            <button className="ibtn" onClick={clearAll} disabled={!d.steps.length} aria-label="Hapus semua langkah" title="Hapus semua"><Icon name="trash" /></button>
           </div>
         </section>
       </div>

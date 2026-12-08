@@ -10,8 +10,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (p?.role !== 'admin' || !p.active) redirect('/');
   return (
     <main className="wrap page">
-      <div className="page-head"><h1>Admin</h1></div>
-      <AdminTabs />
+      <div className="adm-head"><h1>Admin</h1><AdminTabs /></div>
       {children}
     </main>
   );

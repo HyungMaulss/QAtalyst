@@ -55,21 +55,21 @@ export default function Logs() {
           <option value="">{tab === 'audit' ? 'Semua tabel' : 'Semua aksi'}</option>
           {(tab === 'audit' ? ['auth.users', 'profiles', 'menus', 'settings'] : ['login', 'logout', 'save', 'delete', 'delete_account']).map((x) => <option key={x}>{x}</option>)}
         </select>
-        <input aria-label="Dari tanggal" type="date" value={f.from} onChange={(e) => set({ from: e.target.value })} />
-        <input aria-label="Sampai tanggal" type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} />
+        <label className="fl">Dari<input type="date" value={f.from} onChange={(e) => set({ from: e.target.value })} /></label>
+        <label className="fl">Sampai<input type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} /></label>
         <button className="btn ghost sm" onClick={exportCsv} disabled={!logs.data?.length} style={{ minWidth: 0 }}>Unduh CSV</button>
       </div>
       <ErrorNote error={logs.error} retry={logs.reload} />
       <div className="table-wrap">
         {logs.loading ? <p className="note" style={{ padding: 16 }} role="status">Memuat log…</p> : !(logs.data ?? []).length ? <p className="note" style={{ padding: 16 }}>Tidak ada log untuk filter ini. Log disimpan {keep} hari.</p> : tab === 'audit' ? (
-          <table><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Tabel</th><th>Perubahan</th></tr></thead>
+          <table className="rtable"><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Tabel</th><th>Perubahan</th></tr></thead>
             <tbody>{logs.data!.map((l) => (
-              <tr key={l.id}><td className="note">{fmtDate(l.at)}</td><td>{email(l.user_id)}</td><td>{l.action}</td><td><span className="tag">{l.table_name}</span></td>
-                <td><details><summary style={{ cursor: 'pointer' }}>Lihat</summary><pre className="code">{JSON.stringify(diff(l.old_data, l.new_data), null, 2)}</pre></details></td></tr>
+              <tr key={l.id}><td data-label="Waktu" className="note">{fmtDate(l.at)}</td><td data-label="Pengguna">{email(l.user_id)}</td><td data-label="Aksi">{l.action}</td><td data-label="Tabel"><span className="tag">{l.table_name}</span></td>
+                <td className="wide"><details><summary style={{ cursor: 'pointer' }}>Lihat</summary><pre className="code">{JSON.stringify(diff(l.old_data, l.new_data), null, 2)}</pre></details></td></tr>
             ))}</tbody></table>
         ) : (
-          <table><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Detail</th></tr></thead>
-            <tbody>{logs.data!.map((l) => <tr key={l.id}><td className="note">{fmtDate(l.at)}</td><td>{email(l.user_id)}</td><td>{l.action}</td><td className="mono note" style={{ overflowWrap: 'anywhere' }}>{JSON.stringify(l.detail)}</td></tr>)}</tbody></table>
+          <table className="rtable"><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Detail</th></tr></thead>
+            <tbody>{logs.data!.map((l) => <tr key={l.id}><td data-label="Waktu" className="note">{fmtDate(l.at)}</td><td data-label="Pengguna">{email(l.user_id)}</td><td data-label="Aksi">{l.action}</td><td data-label="Detail" className="mono note wide" style={{ overflowWrap: 'anywhere' }}>{JSON.stringify(l.detail)}</td></tr>)}</tbody></table>
         )}
       </div>
       <form className="retention" onSubmit={saveRetention}>
