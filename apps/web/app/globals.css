@@ -269,17 +269,20 @@ kbd { display: inline-block; font: 600 12.5px/1.6 var(--mono); padding: 0 6px; m
 .chk { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; min-height: 32px; }
 
 /* Masuk / daftar */
-.auth { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: calc(100vh - 70px); }
-.auth-f { display: grid; place-items: center; padding: 40px max(16px, 4vw); }
-.auth-box { width: min(420px, 100%); display: grid; gap: 14px; }
-.auth-box h1 { font-size: 36px; font-weight: 800; margin-top: 8px; }
-.auth-side { position: relative; background: var(--forest); color: var(--mint); display: grid; place-items: center; overflow: hidden; padding: 40px; }
-.auth-side .in { position: relative; max-width: 360px; text-align: center; display: grid; justify-items: center; gap: 14px; }
-.auth-side h2 { font-size: 30px; font-weight: 800; }
-.auth-side p { color: var(--leaf); }
-.auth-side .bugi-l { width: 180px; }
-.auth-single { display: grid; place-items: center; padding: 56px max(16px, 4vw); }
-@media (max-width: 860px) { .auth { grid-template-columns: minmax(0, 1fr); } .auth-side { order: -1; padding: 28px; } .auth-side .bugi-l { width: 110px; } .auth-side h2 { font-size: 22px; } }
+.login { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 340px); justify-content: center; align-items: center; gap: 40px 72px; min-height: calc(100vh - 70px); padding-top: 40px; padding-bottom: 40px; }
+.login-card { display: grid; gap: 14px; padding: 28px; }
+.login-card h1 { font-size: 32px; font-weight: 800; }
+.pw { position: relative; }
+.pw input { padding-right: 124px; }
+.pw-t { position: absolute; right: 4px; bottom: 4px; height: 38px; padding: 0 12px; border: 0; border-radius: 9px; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--forest); cursor: pointer; }
+.pw-t:hover { background: var(--card); }
+.pw-t:focus-visible { outline: 2px solid var(--forest); outline-offset: 0; }
+.login-aside { display: grid; justify-items: start; gap: 12px; }
+.login-aside .bugi-s { width: 72px; }
+.login-aside h2 { font-size: 22px; font-weight: 750; }
+.login-aside ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.login-aside li::marker { color: var(--muted); }
+@media (max-width: 860px) { .login { grid-template-columns: minmax(0, 480px); min-height: 0; padding-top: 24px; } .login-card { padding: 22px; } .login-aside .bugi-s { display: none; } }
 
 /* Daftar (Tersimpan, admin) */
 .svlist { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: var(--r-card); }
