@@ -5,11 +5,12 @@ Website untuk QA: buka situs, tekan Start, klik seperti biasa, lalu salin locato
 ```
 apps/web        Next.js (Vercel): landing, recorder, akun, Tersimpan, admin.
 apps/web/public/latihan   Halaman latihan "Toko Salju" yang direkam di recorder.
+apps/extension  Ekstensi Chrome/Edge (Manifest V3) untuk merekam situs lewat URL.
 packages/core   Mesin recorder (disuntikkan ke halaman), format locator, generator script.
 supabase/       Skema Postgres + Row Level Security.
 ```
 
-Halaman yang direkam (halaman latihan atau ZIP impor) berjalan di iframe `sandbox` tanpa `allow-same-origin`, jadi tidak bisa membaca cookie atau data QAtalyst. Recorder di dalamnya hanya mengirim langkah lewat `postMessage`. File ZIP dibaca di browser dan tidak diunggah. Merekam situs lain lewat URL butuh ekstensi Chrome (belum dibuat).
+Halaman yang direkam (halaman latihan atau ZIP impor) berjalan di iframe `sandbox` tanpa `allow-same-origin`, jadi tidak bisa membaca cookie atau data QAtalyst. Recorder di dalamnya hanya mengirim langkah lewat `postMessage`. File ZIP dibaca di browser dan tidak diunggah. Situs lain direkam lewat ekstensi: ekstensi membuka situs di tab baru, dan recorder yang sama mengirim langkah ke QAtalyst. Hanya domain QAtalyst yang terdaftar di build yang boleh memberi perintah ke ekstensi (`externally_connectable`), dan izin baca diminta per domain yang direkam.
 
 ## 1. Supabase
 
@@ -31,7 +32,16 @@ npm run dev                                     # http://localhost:3000
 
 Deploy ke Vercel: Root Directory `apps/web`, environment variable sama dengan `.env.example`. Variabel `NEXT_PUBLIC_*` dibaca saat build, jadi redeploy setelah mengubahnya. `SUPABASE_SERVICE_ROLE_KEY` hanya di server, jangan diberi prefix `NEXT_PUBLIC_`.
 
-## 3. GitHub Actions
+## 3. Ekstensi Chrome
+
+```
+node apps/extension/build.mjs https://qatalyst-anda.vercel.app   # domain web app produksi (https)
+node apps/extension/build.mjs                                     # development: http://localhost:3000
+```
+
+Hasilnya di `apps/extension/dist`. Pasang manual: `chrome://extensions` (atau `edge://extensions`) > aktifkan *Developer mode* > *Load unpacked* > pilih folder `dist`. ID ekstensi tetap `hdlbpapabndbijgmdhpaldecafkhfofm`. Kalau nanti terbit di Chrome Web Store (biaya daftar sekali US$5), isi `NEXT_PUBLIC_EXTENSION_ID` di web app dengan ID dari Web Store.
+
+## 4. GitHub Actions
 
 `.github/workflows/maintenance.yml` butuh secret repo:
 

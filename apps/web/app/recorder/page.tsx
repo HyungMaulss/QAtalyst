@@ -16,6 +16,8 @@ type Status = 'siap' | 'rec' | 'pause' | 'done';
 
 const PRACTICE = 'toko-salju.test';
 const MAX_ZIP = 20 * 1048576;
+// ID tetap dari kunci publik di apps/extension/build.mjs; ganti lewat env bila ekstensi terbit di Chrome Web Store.
+const EXT_ID = process.env.NEXT_PUBLIC_EXTENSION_ID || 'hdlbpapabndbijgmdhpaldecafkhfofm';
 const DEF: Draft = { name: 'Sesi baru', src: 'latihan', steps: [], fmt: 'pw', showAct: false, recent: [], secs: 0, savedId: null, url: '' };
 const ACT: Record<string, string> = { click: 'Klik', fill: 'Isi', press: 'Tekan', select: 'Pilih', check: 'Centang', uncheck: 'Hapus centang', upload: 'Unggah', hover: 'Arahkan', assertText: 'Pastikan teks', assertVisible: 'Pastikan tampil', assertValue: 'Pastikan nilai' };
 const STATUS: Record<Status, string> = { siap: 'Siap', rec: 'Merekam', pause: 'Dijeda', done: 'Selesai' };
@@ -67,6 +69,10 @@ export default function RecorderPage() {
   const [ex, setEx] = useState(false);
   const exRef = useRef<HTMLDivElement>(null);
   const keyRef = useRef<(k: string) => void>(() => {});
+  const handleRef = useRef<(m: any) => void>(() => {});
+  const port = useRef<any>(null);
+  const [ext, setExt] = useState<'cek' | 'ada' | 'tidak'>('cek');
+  const [tabOpen, setTabOpen] = useState(false);
   const undo = useRef<Step[][]>([]);
   const frame = useRef<HTMLIFrameElement>(null);
   const pendingGo = useRef<string | null>('/login');
@@ -98,6 +104,8 @@ export default function RecorderPage() {
   const post = (m: object) => frame.current?.contentWindow?.postMessage({ qat: true, ...m }, '*');
   const modeOf = (s: Status) => (s === 'rec' ? 'rec' : s === 'pause' ? 'pause' : 'idle');
   useEffect(() => { post({ type: 'mode', mode: modeOf(status) }); }, [status]);
+  // Tab ekstensi hanya merekam saat sumber URL dipilih.
+  useEffect(() => { port.current?.postMessage({ type: 'mode', mode: d.src === 'url' ? modeOf(status) : 'idle' }); }, [status, d.src, ext]);
 
   const addGoto = (where: string) => setSteps((s) => {
     const last = [...s].reverse().find((x) => x.type === 'goto');
@@ -116,9 +124,8 @@ export default function RecorderPage() {
   }, []);
 
   useEffect(() => {
-    const on = (e: MessageEvent) => {
-      if (e.source !== frame.current?.contentWindow || e.data?.qat !== true) return;
-      const m = e.data;
+    // Pesan dari iframe (halaman latihan/impor) dan dari ekstensi (tab URL) diproses sama.
+    const handle = (m: any) => {
       if (m.type === 'ready') {
         post({ type: 'mode', mode: modeOf(statusRef.current) });
         if (pendingGo.current) { post({ type: 'go', path: pendingGo.current }); pendingGo.current = null; }
@@ -129,8 +136,15 @@ export default function RecorderPage() {
         keyRef.current(m.key);
       } else if (m.type === 'hover') {
         setHover(`${m.name} · ${formatLocator(dRef.current.fmt, m.locator) ?? formatLocator('css', m.locator) ?? m.locator.value}`);
+      } else if (m.type === 'closed') {
+        setTabOpen(false); setHover('');
+        setStatus((s) => (s === 'rec' ? 'pause' : s));
+        toast('Tab rekaman tertutup. Tekan Buka untuk membukanya lagi.');
+      } else if (m.type === 'error') {
+        toast(String(m.text));
       } else if (m.type === 'nav') {
-        if (dRef.current.src === 'latihan') { setPath(m.path); setAddr(PRACTICE + (m.path === '/' ? '/login' : m.path)); }
+        if (dRef.current.src === 'url') setAddr(String(m.path));
+        else if (dRef.current.src === 'latihan') { setPath(m.path); setAddr(PRACTICE + (m.path === '/' ? '/login' : m.path)); }
         else if (imp.current) setAddr(`proyek/${imp.current.path}${m.path !== '/' ? '#' + m.path : ''}`);
       } else if (m.type === 'open') {
         const href = String(m.href);
@@ -141,9 +155,42 @@ export default function RecorderPage() {
         if (im.files[im.base + p]) loadImport(p); else toast(`File ${p} tidak ada di ZIP.`);
       }
     };
+    handleRef.current = handle;
+    const on = (e: MessageEvent) => { if (e.source === frame.current?.contentWindow && e.data?.qat === true) handle(e.data); };
     window.addEventListener('message', on);
     return () => window.removeEventListener('message', on);
   }, [loadImport]);
+
+  // ---------- ekstensi (sumber URL) ----------
+  // Halaman hanya punya chrome.runtime bila ada ekstensi yang mendaftarkan domain ini di externally_connectable.
+  const connectExt = useCallback(() => new Promise<boolean>((res) => {
+    if (port.current) { res(true); return; }
+    const rt = (window as any).chrome?.runtime;
+    if (!rt?.connect) { setExt('tidak'); res(false); return; }
+    let p: any;
+    try { p = rt.connect(EXT_ID); } catch { setExt('tidak'); res(false); return; }
+    const t = setTimeout(() => { p.disconnect(); setExt('tidak'); res(false); }, 1500);
+    p.onMessage.addListener((m: any) => {
+      if (m?.type === 'hello') { clearTimeout(t); port.current = p; setExt('ada'); res(true); }
+      else if (port.current === p) handleRef.current(m);
+    });
+    p.onDisconnect.addListener(() => {
+      void rt.lastError;
+      clearTimeout(t);
+      if (port.current !== p) { setExt('tidak'); res(false); return; }
+      port.current = null; setTabOpen(false); setHover('');
+      setStatus((s) => (s === 'rec' ? 'pause' : s));
+      if (dRef.current.src === 'url') toast('Sambungan ke ekstensi terputus. Tekan Buka untuk melanjutkan.');
+    });
+    p.postMessage({ type: 'hello' });
+  }), []);
+  useEffect(() => { if (loaded && d.src === 'url') connectExt(); }, [loaded, d.src, connectExt]);
+  // Pesan berkala menjaga service worker ekstensi tetap hidup selama halaman ini terbuka.
+  useEffect(() => {
+    if (ext !== 'ada') return;
+    const id = setInterval(() => port.current?.postMessage({ type: 'ping' }), 20000);
+    return () => clearInterval(id);
+  }, [ext]);
 
   // Timer perekaman (REC-03).
   useEffect(() => {
@@ -153,7 +200,7 @@ export default function RecorderPage() {
   }, [status, patch]);
 
   // ---------- sumber & navigasi ----------
-  const curAddr = () => (d.src === 'impor' && imp.current ? 'proyek/' + imp.current.path : PRACTICE + (path === '/' ? '/login' : path));
+  const curAddr = () => (d.src === 'url' ? addr : d.src === 'impor' && imp.current ? 'proyek/' + imp.current.path : PRACTICE + (path === '/' ? '/login' : path));
   const setSrc = (src: Src) => {
     if (status === 'rec') { setStatus('pause'); toast('Perekaman dijeda karena sumber diganti.'); }
     patch({ src });
@@ -180,6 +227,11 @@ export default function RecorderPage() {
     if (status === 'rec') setStatus('pause');
     patch({ url, src: 'url' });
     setAddr(url);
+    connectExt().then((ok) => {
+      if (!ok) return;
+      port.current.postMessage({ type: 'open', url });
+      setTabOpen(true);
+    });
   }
   function back() {
     if (d.src === 'impor' && imp.current?.hist.length) loadImport(imp.current.hist.pop()!, false);
@@ -219,7 +271,8 @@ export default function RecorderPage() {
 
   // ---------- kontrol (REC-03..05) ----------
   function start() {
-    if (d.src === 'url') { toast('Merekam situs lain butuh ekstensi. Pakai halaman latihan atau impor proyek.'); return; }
+    if (d.src === 'url' && !port.current) { toast('Merekam situs lain butuh ekstensi QAtalyst Recorder. Pakai halaman latihan atau impor proyek.'); return; }
+    if (d.src === 'url' && !tabOpen) { toast('Ketik alamat situs, lalu tekan Buka.'); return; }
     if (d.src === 'impor' && !imp.current) { toast('Impor proyek dulu.'); return; }
     if (status !== 'pause') addGoto(curAddr());
     setStatus('rec');
@@ -362,9 +415,17 @@ export default function RecorderPage() {
             {d.src === 'url' ? (
               <div className="center"><div className="box">
                 <div className="bugi-s"><Bugi /></div>
-                <h2>{d.url ? 'Butuh ekstensi QAtalyst Recorder' : 'Ketik alamat situs'}</h2>
-                <p className="note">{d.url ? `Browser tidak mengizinkan halaman ini membaca situs lain. Ekstensi untuk merekam ${d.url} sedang disiapkan.` : 'Contoh: https://staging.tokoanda.com/login'}</p>
-                {d.url && <div className="row" style={{ justifyContent: 'center' }}>
+                {ext === 'ada' ? (tabOpen ? <>
+                  <h2>Situs terbuka di tab baru</h2>
+                  <p className="note">Tekan Start di sini, lalu klik dan isi form di tab itu. Langkah muncul di panel kanan. Domain baru perlu izin sekali di tab tersebut.</p>
+                </> : <>
+                  <h2>Ketik alamat situs</h2>
+                  <p className="note">Ekstensi siap. Tekan Buka untuk membuka situs di tab baru, misalnya https://staging.tokoanda.com/login</p>
+                </>) : <>
+                  <h2>{d.url ? 'Butuh ekstensi QAtalyst Recorder' : 'Ketik alamat situs'}</h2>
+                  <p className="note">{d.url ? `Browser tidak mengizinkan halaman ini membaca ${d.url}. Pasang ekstensi QAtalyst Recorder di Chrome atau Edge, lalu muat ulang halaman ini.` : 'Contoh: https://staging.tokoanda.com/login'}</p>
+                </>}
+                {ext !== 'ada' && d.url && <div className="row" style={{ justifyContent: 'center' }}>
                   <button className="btn dark sm" disabled><Icon name="puzzle" size={16} />Pasang ekstensi (segera)</button>
                   <button className="btn soft sm" onClick={() => setSrc('latihan')}>Pakai halaman latihan</button>
                 </div>}

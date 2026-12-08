@@ -3,12 +3,14 @@
 // adalah postMessage ke parent. Parent mengirim { qat: 'mode', mode } untuk mengatur perekaman.
 // Mode: idle (tidak mencatat), rec (mencatat langkah), pause (tidak mencatat), inspect (klik = tampilkan locator, aksi dibatalkan).
 // Alt+klik saat rec = assertion, bukan klik.
-export function recorderScript() {
+// io (opsional, dipakai ekstensi di tab sungguhan): { post(m), listen(fn) }. Di sana mode awal 'off'
+// (setara idle, pintasan tidak diambil) sampai ekstensi menyatakan tab ini tab rekaman.
+export function recorderScript(io) {
   if (window.__qaRec) return;
   window.__qaRec = true;
 
-  let mode = 'idle';
-  const post = (m) => parent.postMessage({ qat: true, ...m }, '*');
+  let mode = io ? 'off' : 'idle';
+  const post = io ? io.post : (m) => parent.postMessage({ qat: true, ...m }, '*');
   const norm = (t) => (t || '').replace(/\s+/g, ' ').trim();
   const esc = (v) => JSON.stringify(String(v));
   const TEXT_INPUT = /^(text|email|password|search|tel|url|number|date|datetime-local|month|time|week)$/;
@@ -161,7 +163,7 @@ export function recorderScript() {
       return;
     }
     // Link ke luar halaman tidak boleh membawa iframe pergi; parent yang memutuskan (buka file proyek lain).
-    if (a && !a.getAttribute('href').startsWith('#') && !a.hasAttribute('download')) {
+    if (!io && a && !a.getAttribute('href').startsWith('#') && !a.hasAttribute('download')) {
       e.preventDefault();
       if (!e.altKey) {
         if (mode === 'rec' && e.isTrusted) step('click', el, null, a.target === '_blank' ? { newTab: true } : {});
@@ -199,7 +201,7 @@ export function recorderScript() {
   document.addEventListener('keydown', (e) => {
     if (!e.isTrusted) return;
     // REC-10: Alt+Shift+R/P/S diteruskan ke recorder, tidak dicatat sebagai langkah.
-    if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && /^Key[RPS]$/.test(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); post({ type: 'key', key: e.code.slice(3) }); return; }
+    if (mode !== 'off' && e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && /^Key[RPS]$/.test(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); post({ type: 'key', key: e.code.slice(3) }); return; }
     const el = e.target;
     if (e.key === 'Enter' && el.tagName === 'INPUT' && isTextField(el)) { emitFill(el); step('press', el, 'Enter'); lastEnter = Date.now(); }
     else if (e.key === 'Escape') step('press', el.nodeType === 1 && el !== document.body ? el : document.body, 'Escape');
@@ -208,13 +210,14 @@ export function recorderScript() {
   // Form tidak boleh benar-benar dikirim (sandbox juga memblokirnya); cukup dicatat lewat klik/Enter.
   document.addEventListener('submit', (e) => e.preventDefault(), true);
 
-  window.addEventListener('message', (e) => {
-    if (e.source !== parent || !e.data || e.data.qat !== true) return;
-    if (e.data.type === 'mode') { mode = e.data.mode; if (mode !== 'rec' && mode !== 'inspect') clearHl(); }
-    if (e.data.type === 'back') history.back();
-    if (e.data.type === 'go') location.hash = e.data.path;
-  });
-  const nav = () => post({ type: 'nav', path: location.hash.slice(1) || '/' });
+  const onCmd = (m) => {
+    if (m.type === 'mode') { mode = m.mode; if (mode !== 'rec' && mode !== 'inspect') clearHl(); }
+    if (m.type === 'back') history.back();
+    if (m.type === 'go') location.hash = m.path;
+  };
+  if (io) io.listen(onCmd);
+  else window.addEventListener('message', (e) => { if (e.source === parent && e.data?.qat === true) onCmd(e.data); });
+  const nav = () => post({ type: 'nav', path: io ? location.href : location.hash.slice(1) || '/' });
   window.addEventListener('hashchange', nav);
   nav();
   post({ type: 'ready' });
