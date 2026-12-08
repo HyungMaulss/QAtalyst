@@ -9,12 +9,13 @@ export default function Home() {
       <section className="hero">
         <div className="wrap">
           <div>
-            <h1><span>Buka situs.</span><span>Tekan Start.</span><span>Salin locator.</span></h1>
-            <p className="lead">Rekam klik di browser, dapatkan locator untuk Playwright, Cypress, atau Selenium.</p>
+            <h1>Rekam klik di browser, lalu salin locator-nya.</h1>
+            <p className="lead">QAtalyst mencatat klik dan isian form, lalu menuliskan locator setiap elemen untuk Playwright, Cypress, Selenium (Java dan Python), CSS, atau XPath. Kata sandi yang kamu ketik tidak ikut tercatat.</p>
             <div className="cta">
-              <Link className="btn go" href="/recorder"><Icon name="rec" />Mulai merekam</Link>
-              <a className="btn ghost" href="#coba">Coba demonya</a>
+              <Link className="btn go" href="/recorder"><Icon name="rec" />Buka recorder</Link>
+              <a className="btn ghost" href="#coba">Coba di halaman ini</a>
             </div>
+            <p className="note hero-note">Gratis dan tanpa daftar. Akun hanya perlu untuk menyimpan sesi.</p>
           </div>
           <HeroDemo />
         </div>
@@ -22,35 +23,80 @@ export default function Home() {
 
       <section className="band leaf" id="coba">
         <div className="wrap">
-          <h2>Coba di sini</h2>
-          <p className="sub">Tidak perlu daftar.</p>
+          <h2>Coba sebelum membuka recorder</h2>
+          <p className="sub">Kedua contoh ini memakai mesin yang sama dengan recorder.</p>
           <div className="tries"><InspectDemo /><ListDemo /></div>
-          <div className="soon"><span>Segera:</span><span>Load test</span><span>Report</span><span>Mobile Android</span></div>
         </div>
       </section>
 
-      <section className="band" id="cara">
+      <section className="band how" id="cara">
         <div className="wrap">
-          <h2>Tiga langkah</h2>
-          <div className="steps3">
-            <div className="s3"><span className="si"><Icon name="globe" size={26} /></span><h3>Buka URL</h3><p>Ketik alamat, pakai halaman latihan, atau impor proyek.</p></div>
-            <div className="s3"><span className="si"><Icon name="rec" size={26} /></span><h3>Rekam</h3><p>Tekan Start, lalu klik dan isi form seperti biasa.</p></div>
-            <div className="s3"><span className="si"><Icon name="copy" size={26} /></span><h3>Salin</h3><p>Ambil locator satu per satu atau semua sekaligus.</p></div>
+          <div>
+            <h2>Cara kerjanya</h2>
+            <p className="sub">Satu sesi rekaman biasanya selesai dalam beberapa menit.</p>
           </div>
-          <div className="two">
-            <div className="a"><h3>Tanpa akun</h3><p>Rekam dan salin locator. Rekaman tersimpan di browser ini.</p></div>
-            <div className="b"><h3>Dengan akun</h3><p>Simpan sesi dan buka lagi kapan saja. Rekamanmu tetap ada saat kamu masuk.</p></div>
+          <ol className="flow">
+            <li>
+              <span className="num" aria-hidden="true">1</span>
+              <div>
+                <h3>Pilih halaman yang mau direkam</h3>
+                <p>Halaman latihan Toko Salju langsung bisa dipakai. Situs lain dibuka lewat ekstensi QAtalyst Recorder, dan build statis bisa diimpor sebagai ZIP.</p>
+              </div>
+            </li>
+            <li>
+              <span className="num" aria-hidden="true">2</span>
+              <div>
+                <h3>Tekan Start, lalu pakai situsnya seperti biasa</h3>
+                <p>Setiap klik, isian, dan pilihan dropdown menjadi satu langkah. <kbd>Alt</kbd> + klik pada teks membuat assertion. Tekan Pause untuk bagian yang tidak perlu dicatat.</p>
+                <p className="note">Pintasan: <kbd>Alt</kbd><kbd>Shift</kbd><kbd>R</kbd> mulai, <kbd>P</kbd> jeda, <kbd>S</kbd> selesai.</p>
+              </div>
+            </li>
+            <li>
+              <span className="num" aria-hidden="true">3</span>
+              <div>
+                <h3>Salin hasilnya</h3>
+                <p>Salin satu locator, semuanya sekaligus, atau sebagai page object. Daftar locator juga bisa diunduh sebagai CSV atau JSON.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section className="band acct" id="akun">
+        <div className="wrap">
+          <div>
+            <h2>Perlu akun?</h2>
+            <p className="sub">Tidak untuk merekam. Akun dipakai untuk menyimpan sesi, dan dibuat oleh admin timmu.</p>
           </div>
+          <table className="cmp">
+            <thead><tr><th scope="col"><span className="sr-only">Fitur</span></th><th scope="col">Tanpa akun</th><th scope="col">Dengan akun</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Rekam, salin, dan ekspor locator</th><td>Bisa</td><td>Bisa</td></tr>
+              <tr><th scope="row">Rekaman disimpan di</th><td>Browser ini, hanya draf terakhir</td><td>Akunmu, di menu Tersimpan</td></tr>
+              <tr><th scope="row">Dibuka dari perangkat lain</th><td>Tidak</td><td>Bisa</td></tr>
+            </tbody>
+          </table>
         </div>
       </section>
 
       <footer className="band forest end">
         <div className="wrap">
           <div className="mini-bugi"><Bugi /></div>
-          <h2>Siap mencoba?</h2>
-          <Link className="btn go" href="/recorder">Mulai merekam<Icon name="arrow" /></Link>
+          <div className="end-main">
+            <h2>Halaman latihan sudah siap direkam.</h2>
+            <p>Tidak perlu akun atau ekstensi untuk mencobanya.</p>
+            <Link className="btn go" href="/recorder">Buka recorder</Link>
+          </div>
+          <div className="next">
+            <h3>Sedang dikerjakan</h3>
+            <ul>
+              <li>Load test <span className="tag">Segera</span></li>
+              <li>Laporan hasil test <span className="tag">Segera</span></li>
+              <li>Rekaman aplikasi Android <span className="tag">Segera</span></li>
+            </ul>
+          </div>
           <div className="foot">
-            <span>QAtalyst. Kata sandi yang kamu ketik saat merekam tidak pernah disimpan.</span>
+            <span>QAtalyst</span>
             <nav aria-label="Tautan bawah"><Link href="/recorder">Recorder</Link><Link href="/login">Masuk</Link></nav>
           </div>
         </div>

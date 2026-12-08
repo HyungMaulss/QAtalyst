@@ -41,8 +41,8 @@ export default function LoginPage() {
       <div className="auth-side">
         <div className="in">
           <div className="bugi-l"><Bugi /></div>
-          <h2>Rekamanmu tetap di tempatnya</h2>
-          <p>Setelah masuk, kamu kembali ke recorder dengan langkah yang sama.</p>
+          <h2>Draf rekamanmu ikut terbawa</h2>
+          <p>Setelah masuk, kamu kembali ke recorder dengan langkah yang sama dan bisa langsung menyimpannya.</p>
         </div>
       </div>
     </main>

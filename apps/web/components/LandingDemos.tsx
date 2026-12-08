@@ -27,7 +27,7 @@ const DSTEPS: [string, Loc][] = [
   ['Pilih Ukuran', { kind: 'label', value: 'Ukuran', score: 85 }],
   ['Klik Tambah ke keranjang', { kind: 'testid', value: 'add-to-cart', score: 100 }],
 ];
-const TIPS = ['Tekan Lanjut. Aku catat sisanya.', 'test-id paling awet. Role dan nama tombol juga bagus.', 'Pause kalau mau pindah halaman tanpa dicatat.', 'Kata sandi tidak pernah aku simpan.', 'Belum masuk? Rekamanmu tetap aman di browser.'];
+const TIPS = ['Tekan Lanjut, sisanya aku catat.', 'data-testid paling jarang berubah. Role dan nama tombol juga bagus.', 'Pause kalau mau pindah halaman tanpa dicatat.', 'Kata sandi tidak pernah aku simpan.', 'Belum masuk? Rekamanmu tetap aman di browser.'];
 
 export function HeroDemo() {
   const [n, setN] = useState(2);
@@ -44,9 +44,8 @@ export function HeroDemo() {
   const nextTip = () => { const t = (tip + 1) % TIPS.length; setTip(t); setSay(TIPS[t]); };
   return (
     <div className="scene">
-      <div className="disc" aria-hidden="true" />
       <div className="demo" role="group" aria-label="Contoh recorder">
-        <div className="demo-url"><Icon name="globe" size={15} />toko-salju.test/login</div>
+        <div className="demo-bar"><span className="demo-url"><Icon name="globe" size={15} />toko-salju.test/login</span></div>
         <div className="demo-ctl">
           <button className="start" onClick={start} disabled={st === 'rec'}><Icon name="play" size={15} />{st === 'done' ? 'Ulangi' : 'Lanjut'}</button>
           <button onClick={() => { setSt('pause'); setSay('Dijeda. Tekan Lanjut kalau sudah siap.'); }} disabled={st !== 'rec'}><Icon name="pause" size={15} />Pause</button>
@@ -60,8 +59,10 @@ export function HeroDemo() {
           })}
         </ol>
       </div>
-      <p className="bubble" aria-live="polite">{say}</p>
-      <button className="bugi-wrap" onClick={nextTip} aria-label="Bugi, klik untuk tips berikutnya"><Bugi wave={tip || undefined} /></button>
+      <div className="side">
+        <p className="bubble" aria-live="polite">{say}</p>
+        <button className="bugi-wrap" onClick={nextTip} aria-label="Bugi, klik untuk tips berikutnya"><Bugi wave={tip || undefined} /></button>
+      </div>
     </div>
   );
 }
@@ -93,7 +94,7 @@ export function InspectDemo() {
   }, []);
   return (
     <div className="try">
-      <h3>Klik elemen, lihat locator-nya</h3>
+      <h3>Klik elemen di form ini</h3>
       {doc && <iframe ref={ref} title="Form contoh untuk dicoba" sandbox="allow-scripts" srcDoc={doc} />}
       <p className="note">Dipilih: <strong>{pick.name}</strong></p>
       <div className="locs">
@@ -118,7 +119,7 @@ export function ListDemo() {
   const all = LIST.map((x) => formatLocator(f, x.l)!);
   return (
     <div className="try">
-      <h3>Salin satu atau semua</h3>
+      <h3>Ganti format, lalu salin</h3>
       <div className="seg" role="group" aria-label="Format locator">
         {F4.map((k) => <button key={k} aria-pressed={f === k} onClick={() => setF(k)}>{label(k)}</button>)}
       </div>
