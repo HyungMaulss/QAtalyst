@@ -143,3 +143,25 @@ test('locator: 6 format, fallback bila jenis locator tidak didukung format', asy
   assert.equal(actionLine('css', step), null);
   assert.equal(actionLine('sej', { type: 'goto', value: 'https://x.id' }), 'driver.get("https://x.id");');
 });
+
+test('locator: page object, JSON, CSV (LOC-07/08)', async () => {
+  const { locatorList, pageObject, locatorsJson, locatorsCsv } = await import('../src/index.js');
+  const steps = [
+    { type: 'goto', locators: [], value: '/login', name: '' },
+    { type: 'fill', name: 'Alamat email', locators: [{ kind: 'css', value: '#email', score: 60 }] },
+    { type: 'click', name: 'Alamat email', locators: [{ kind: 'css', value: '#email', score: 60 }] },
+    { type: 'click', name: 'Alamat  email!', locators: [{ kind: 'testid', value: 'x', score: 100 }] },
+    { type: 'click', name: '=HYPERLINK("a")', locators: [{ kind: 'css', value: 'a, b', score: 40 }] },
+  ];
+  const list = locatorList('css', steps);
+  assert.deepEqual(list.map((l) => l.key), ['alamatEmail', 'alamatEmail2', 'hyperlinkA']);
+  assert.equal(pageObject('pw', steps, 'Halaman Login'), 'export class HalamanLoginPage {\n  constructor(page) {\n    this.page = page;\n    this.alamatEmail = page.locator("#email");\n    this.alamatEmail2 = page.getByTestId("x");\n    this.hyperlinkA = page.locator("a, b");\n  }\n}\n');
+  assert.match(pageObject('sep', steps, 'login page'), /class LoginPage:\n    ALAMAT_EMAIL = \(By.CSS_SELECTOR, "#email"\)/);
+  assert.match(pageObject('sej', steps), /public class SesiPage \{\n  public static final By ALAMAT_EMAIL = By.cssSelector\("#email"\);/);
+  assert.equal(pageObject('xp', steps), `export const sesiPage = {\n  alamatEmail: "//*[@data-testid='x']",\n};\n`);
+  assert.equal(pageObject('pw', [steps[0]]), null);
+  assert.equal(JSON.parse(locatorsJson('css', steps)).locators[1].locator, '[data-testid="x"]');
+  const csv = locatorsCsv('css', steps).split('\r\n');
+  assert.equal(csv[0], 'key,name,locator,kind,score');
+  assert.equal(csv[3], `hyperlinkA,"'=HYPERLINK(""a"")","a, b",css,40`);
+});

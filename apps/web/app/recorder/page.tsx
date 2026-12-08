@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { unzipSync, strFromU8 } from 'fflate';
-import { withRecorder, formatLocator, stepLocator, actionLine, LOCATOR_FORMATS } from '@qatalyst/core';
+import { withRecorder, formatLocator, stepLocator, actionLine, LOCATOR_FORMATS, locatorList, pageObject, locatorsJson, locatorsCsv } from '@qatalyst/core';
 import { supabase } from '@/lib/supabase/client';
 import { Icon } from '@/components/icons';
 import { Bugi, Buddy, bugiSay } from '@/components/Bugi';
@@ -64,6 +64,9 @@ export default function RecorderPage() {
   const [hover, setHover] = useState('');
   const [copied, setCopied] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  const [ex, setEx] = useState(false);
+  const exRef = useRef<HTMLDivElement>(null);
+  const keyRef = useRef<(k: string) => void>(() => {});
   const undo = useRef<Step[][]>([]);
   const frame = useRef<HTMLIFrameElement>(null);
   const pendingGo = useRef<string | null>('/login');
@@ -122,6 +125,8 @@ export default function RecorderPage() {
       } else if (m.type === 'step' && statusRef.current === 'rec') {
         setSteps((s) => [...s, { id: uid(), ...m.step }]);
         requestAnimationFrame(() => listEnd.current?.scrollIntoView({ block: 'nearest' }));
+      } else if (m.type === 'key') {
+        keyRef.current(m.key);
       } else if (m.type === 'hover') {
         setHover(`${m.name} · ${formatLocator(dRef.current.fmt, m.locator) ?? formatLocator('css', m.locator) ?? m.locator.value}`);
       } else if (m.type === 'nav') {
@@ -228,6 +233,19 @@ export default function RecorderPage() {
     toast(`Selesai. ${n} locator siap disalin.`);
     bugiSay(n ? 'Selesai. Salin satu-satu atau semua sekaligus.' : 'Belum ada langkah. Tekan Start lagi kalau mau lanjut.');
   }
+  // REC-10: Alt+Shift+R/P/S. Saat fokus di iframe, recorder meneruskannya lewat pesan 'key'.
+  keyRef.current = (k) => {
+    if (k === 'R' && status !== 'rec') start();
+    else if (k === 'P' && status === 'rec') pause();
+    else if (k === 'S' && (status === 'rec' || status === 'pause')) stop();
+  };
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && /^Key[RPS]$/.test(e.code)) { e.preventDefault(); keyRef.current(e.code.slice(3)); }
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, []);
 
   // ---------- panel ----------
   const rows = d.steps.filter((s) => s.locators.length);
@@ -278,13 +296,32 @@ export default function RecorderPage() {
       toast(d.savedId ? 'Perubahan disimpan.' : 'Tersimpan. Buka lagi dari menu Tersimpan.');
     }, 'Menyimpan');
   }
+  const slug = () => d.name.toLowerCase().replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'qatalyst';
   function sessionJson() {
+    setEx(false);
     if (!d.steps.length) { toast('Belum ada langkah.'); return; }
-    const slug = d.name.toLowerCase().replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') || 'qatalyst';
-    download(`sesi-${slug}.json`, JSON.stringify({ qatalyst: 1, name: d.name, created: new Date().toISOString(), steps: d.steps }, null, 2), 'application/json');
+    download(`sesi-${slug()}.json`, JSON.stringify({ qatalyst: 1, name: d.name, created: new Date().toISOString(), steps: d.steps }, null, 2), 'application/json');
   }
+  // LOC-07/08: elemen unik dengan nama yang bisa diubah, sebagai page object, JSON, atau CSV.
+  function exportAs(kind: 'po' | 'json' | 'csv' | 'jsonFile') {
+    setEx(false);
+    if (!locatorList(d.fmt, d.steps).length) { toast(rows.length ? `Tidak ada locator yang bisa dinyatakan sebagai ${LOCATOR_FORMATS[d.fmt]}.` : 'Belum ada locator.'); return; }
+    if (kind === 'po') copyText(pageObject(d.fmt, d.steps, d.name)!, 'Page object tersalin.');
+    else if (kind === 'json') copyText(locatorsJson(d.fmt, d.steps), 'JSON tersalin.');
+    else if (kind === 'csv') download(`locator-${slug()}.csv`, '\ufeff' + locatorsCsv(d.fmt, d.steps), 'text/csv');
+    else download(`locator-${slug()}.json`, locatorsJson(d.fmt, d.steps), 'application/json');
+  }
+  useEffect(() => {
+    if (!ex) return;
+    const click = (e: MouseEvent) => { if (!exRef.current?.contains(e.target as Node)) setEx(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setEx(false); };
+    document.addEventListener('mousedown', click);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', click); document.removeEventListener('keydown', esc); };
+  }, [ex]);
+  const editStep = (id: string, p: Partial<Step>) => setD((x) => ({ ...x, steps: x.steps.map((y) => (y.id === id ? { ...y, ...p } : y)) }));
 
-  const hoverText = hover && status === 'rec' ? hover : status === 'rec' ? 'Arahkan kursor ke elemen. Alt + klik untuk assertion.' : status === 'pause' ? 'Dijeda. Halaman tetap bisa dipakai, aksi tidak dicatat.' : 'Tekan Start, lalu klik di halaman.';
+  const hoverText = hover && status === 'rec' ? hover : status === 'rec' ? 'Arahkan kursor ke elemen. Alt + klik untuk assertion.' : status === 'pause' ? 'Dijeda. Halaman tetap bisa dipakai, aksi tidak dicatat.' : 'Tekan Start (Alt+Shift+R), lalu klik di halaman.';
   const frameDoc = d.src === 'latihan' ? practice : d.src === 'impor' && imp.current ? doc : '';
   let n = 0;
 
@@ -311,9 +348,9 @@ export default function RecorderPage() {
             </form>
           </div>
           <div className="ctl">
-            <button className="btn go sm" onClick={start} disabled={status === 'rec'}><Icon name="play" size={16} />{status === 'pause' ? 'Lanjut' : 'Start'}</button>
-            <button className="btn ghost sm" onClick={pause} disabled={status !== 'rec'}><Icon name="pause" size={16} />Pause</button>
-            <button className="btn ghost sm" onClick={stop} disabled={status !== 'rec' && status !== 'pause'}><Icon name="stop" size={16} />Stop</button>
+            <button className="btn go sm" onClick={start} disabled={status === 'rec'} title="Alt+Shift+R" aria-keyshortcuts="Alt+Shift+R"><Icon name="play" size={16} />{status === 'pause' ? 'Lanjut' : 'Start'}</button>
+            <button className="btn ghost sm" onClick={pause} disabled={status !== 'rec'} title="Alt+Shift+P" aria-keyshortcuts="Alt+Shift+P"><Icon name="pause" size={16} />Pause</button>
+            <button className="btn ghost sm" onClick={stop} disabled={status !== 'rec' && status !== 'pause'} title="Alt+Shift+S" aria-keyshortcuts="Alt+Shift+S"><Icon name="stop" size={16} />Stop</button>
             <div className="stat">
               <span className={`status ${status === 'siap' ? '' : status}`}><i aria-hidden="true" />{STATUS[status]}</span>
               <span aria-label="Durasi rekaman">{mmss(d.secs)}</span>
@@ -376,7 +413,7 @@ export default function RecorderPage() {
                     <li key={s.id} className="it">
                       <span className="it-n">{n}</span>
                       <div>
-                        <div className="it-h">{ACT[s.type] ?? s.type} <span className="el">{s.name}</span>
+                        <div className="it-h">{ACT[s.type] ?? s.type} <input className="el" value={s.name} onChange={(e) => editStep(s.id, { name: e.target.value })} maxLength={60} placeholder="Beri nama" title="Ubah nama elemen" aria-label={`Nama elemen langkah ${n}`} />
                           {s.meta?.masked && <span className="tag">rahasia</span>}
                           {sl?.locator.dup && <span className="tag warn">tidak unik</span>}
                         </div>
@@ -384,7 +421,7 @@ export default function RecorderPage() {
                         {act && <code className="act">{act}</code>}
                         <div className="it-tools">
                           {opts.length > 1 && (
-                            <select value={s.locators.indexOf(sl!.locator)} onChange={(e) => setD((x) => ({ ...x, steps: x.steps.map((y) => (y.id === s.id ? { ...y, sel: +e.target.value } : y)) }))} aria-label={`Locator lain untuk langkah ${n}`}>
+                            <select value={s.locators.indexOf(sl!.locator)} onChange={(e) => editStep(s.id, { sel: +e.target.value })} aria-label={`Locator lain untuk langkah ${n}`}>
                               {opts.map((o) => <option key={o.j} value={o.j}>{o.t}</option>)}
                             </select>
                           )}
@@ -409,7 +446,18 @@ export default function RecorderPage() {
             {user
               ? <button className="btn soft sm" onClick={save}><Icon name="save" />Simpan</button>
               : <button className="btn locked sm" onClick={save} title="Masuk dulu untuk menyimpan"><Icon name="lock" />Simpan</button>}
-            <button className="btn ghost sm" onClick={sessionJson}><Icon name="down" />Sesi .json</button>
+            <div className="um" ref={exRef}>
+              <button className="btn ghost sm" onClick={() => setEx(!ex)} aria-expanded={ex} aria-haspopup="menu"><Icon name="down" />Ekspor</button>
+              {ex && (
+                <div className="um-menu up" role="menu">
+                  <button role="menuitem" onClick={() => exportAs('po')}><Icon name="copy" />Salin page object</button>
+                  <button role="menuitem" onClick={() => exportAs('json')}><Icon name="copy" />Salin JSON</button>
+                  <button role="menuitem" onClick={() => exportAs('csv')}><Icon name="down" />Unduh CSV</button>
+                  <button role="menuitem" onClick={() => exportAs('jsonFile')}><Icon name="down" />Unduh JSON</button>
+                  <button role="menuitem" onClick={sessionJson}><Icon name="down" />Unduh sesi (.json)</button>
+                </div>
+              )}
+            </div>
             <button className="ibtn" onClick={undoLast} disabled={!undo.current.length} aria-label="Urungkan" title="Urungkan"><Icon name="undo" /></button>
             <button className="ibtn" onClick={clearAll} disabled={!d.steps.length} aria-label="Hapus semua langkah" title="Hapus semua"><Icon name="trash" /></button>
           </div>

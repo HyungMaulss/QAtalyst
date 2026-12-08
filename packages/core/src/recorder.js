@@ -198,6 +198,8 @@ export function recorderScript() {
 
   document.addEventListener('keydown', (e) => {
     if (!e.isTrusted) return;
+    // REC-10: Alt+Shift+R/P/S diteruskan ke recorder, tidak dicatat sebagai langkah.
+    if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && /^Key[RPS]$/.test(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); post({ type: 'key', key: e.code.slice(3) }); return; }
     const el = e.target;
     if (e.key === 'Enter' && el.tagName === 'INPUT' && isTextField(el)) { emitFill(el); step('press', el, 'Enter'); lastEnter = Date.now(); }
     else if (e.key === 'Escape') step('press', el.nodeType === 1 && el !== document.body ? el : document.body, 'Escape');

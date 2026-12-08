@@ -234,7 +234,9 @@ svg.bugi.wave .b-arm { animation: wave .7s ease-in-out 2; }
 .it { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; padding: 11px; border-radius: 14px; background: var(--mint); }
 .it-n { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--leaf); font-weight: 800; font-size: 12.5px; }
 .it-h { font-size: 14px; font-weight: 700; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.it-h span.el { font-weight: 500; color: var(--muted); overflow-wrap: anywhere; }
+.it-h input.el { flex: 1 1 120px; min-width: 0; min-height: 30px; padding: 2px 6px; border: 1.5px solid transparent; border-radius: 8px; background: transparent; font: inherit; font-weight: 500; color: var(--muted); }
+.it-h input.el:hover, .it-h input.el:focus { border-color: var(--edge); background: var(--mint); color: var(--forest); }
+.um-menu.up { top: auto; bottom: calc(100% + 8px); left: 0; right: auto; }
 .it code { display: block; font-size: 13px; line-height: 1.45; margin-top: 4px; overflow-wrap: anywhere; }
 .it code.act { color: var(--muted); font-size: 12.5px; }
 .it-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }

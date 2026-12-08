@@ -129,3 +129,54 @@ export function actionLine(fmt, step) {
     assertText: `assert ${q(v)} in ${el}.text`, assertVisible: `assert ${el}.is_displayed()`, assertValue: `assert ${el}.get_attribute("value") == ${val}`,
   }[step.type] ?? null;
 }
+
+// ---------- LOC-07/08: nama elemen, page object, JSON, CSV ----------
+// "Tombol Masuk" -> "tombolMasuk". Maks. 5 kata agar nama dari teks panjang tetap ringkas.
+const ident = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, ' ').trim().split(' ').filter(Boolean).slice(0, 5)
+  .map((w, i) => (i ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase())).join('').replace(/^\d/, '_$&');
+const constName = (k) => k.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
+
+// Elemen unik (per teks locator) dengan nama variabel yang tidak bentrok.
+export function locatorList(fmt, steps) {
+  const out = [], seen = new Set(), keys = new Set();
+  for (const s of steps ?? []) {
+    const sl = stepLocator(fmt, s);
+    if (!sl || seen.has(sl.text)) continue;
+    seen.add(sl.text);
+    const base = ident(s.name) || 'elemen';
+    let key = base;
+    for (let i = 2; keys.has(key); i++) key = base + i;
+    keys.add(key);
+    out.push({ key, name: s.name || key, locator: sl.text, kind: sl.locator.kind, score: sl.locator.score });
+  }
+  return out;
+}
+
+// Page object sesuai format; null bila belum ada elemen.
+export function pageObject(fmt, steps, title = '') {
+  const list = locatorList(fmt, steps);
+  if (!list.length) return null;
+  const t = ident(title) || 'sesi';
+  const cls = t[0].toUpperCase() + t.slice(1) + (/page$/i.test(t) ? '' : 'Page');
+  const obj = cls[0].toLowerCase() + cls.slice(1);
+  if (fmt === 'pw') return `export class ${cls} {\n  constructor(page) {\n    this.page = page;\n${list.map((l) => `    this.${l.key} = ${l.locator};`).join('\n')}\n  }\n}\n`;
+  if (fmt === 'cy') return `export const ${obj} = {\n${list.map((l) => `  ${l.key}: () => ${l.locator},`).join('\n')}\n};\n`;
+  if (fmt === 'sej') return `import org.openqa.selenium.By;\n\npublic class ${cls} {\n${list.map((l) => `  public static final By ${constName(l.key)} = ${l.locator};`).join('\n')}\n}\n`;
+  if (fmt === 'sep') return `from selenium.webdriver.common.by import By\n\n\nclass ${cls}:\n${list.map((l) => `    ${constName(l.key)} = ${l.locator}`).join('\n')}\n`;
+  return `export const ${obj} = {\n${list.map((l) => `  ${l.key}: ${q(l.locator)},`).join('\n')}\n};\n`;
+}
+
+export function locatorsJson(fmt, steps) {
+  return JSON.stringify({ format: LOCATOR_FORMATS[fmt] ?? fmt, locators: locatorList(fmt, steps) }, null, 2);
+}
+
+// Sel diawali = + - @ diberi ' agar tidak dijalankan sebagai rumus di Excel/Sheets.
+const csvCell = (v) => {
+  let s = String(v ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+export function locatorsCsv(fmt, steps) {
+  const rows = [['key', 'name', 'locator', 'kind', 'score'], ...locatorList(fmt, steps).map((l) => [l.key, l.name, l.locator, l.kind, l.score])];
+  return rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
