@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { LOCATOR_FORMATS } from '@qatalyst/core';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
@@ -9,12 +10,20 @@ import { ErrorNote, fmtDate, logActivity, toast, useLoad, withLoad } from '@/com
 
 type Row = { id: string; name: string; data: any; created_at: string; updated_at: string };
 const count = (r: Row) => (r.data?.steps ?? []).filter((s: any) => s.locators?.length).length;
+const meta = (r: Row) => [
+  `${(r.data?.steps ?? []).length} langkah, ${count(r)} locator`,
+  LOCATOR_FORMATS[r.data?.fmt ?? 'pw'] ?? r.data?.fmt,
+  r.data?.src === 'url' ? 'situs sendiri' : 'halaman latihan',
+].join(' · ');
 
 export default function Tersimpan() {
   const router = useRouter();
   const sb = supabase();
   const list = useLoad<Row[]>(() => sb.from('sessions').select('id, name, data, created_at, updated_at').order('updated_at', { ascending: false }), []);
   const [edit, setEdit] = useState<string | null>(null);
+  const [q, setQ] = useState('');
+  const all = list.data ?? [];
+  const rows = q.trim() ? all.filter((r) => r.name.toLowerCase().includes(q.trim().toLowerCase())) : all;
 
   function open(r: Row) {
     withLoad(() => {
@@ -42,29 +51,38 @@ export default function Tersimpan() {
   }
 
   return (
-    <main className="wrap page">
-      <div className="page-head"><div><h1>Tersimpan</h1><p className="note" style={{ marginTop: 6 }}>Sesi rekaman di akunmu. Buka untuk melanjutkan di recorder.</p></div></div>
+    <main className="wrap page" style={{ maxWidth: 920 }}>
+      <div className="page-head"><h1>Tersimpan</h1></div>
       <ErrorNote error={list.error} retry={list.reload} />
-      {list.loading ? <p className="note" role="status">Memuat sesi…</p> : (list.data ?? []).length === 0 && !list.error ? (
-        <div className="empty"><div className="bugi-s"><Bugi /></div><p>Belum ada sesi tersimpan. Rekam lalu tekan Simpan.</p><Link className="btn go sm" href="/recorder">Mulai merekam</Link></div>
-      ) : (
-        <div className="svlist">
-          {(list.data ?? []).map((r) => (
-            <div className="sv" key={r.id}>
-              <div>
-                {edit === r.id
-                  ? <form onSubmit={(e) => { e.preventDefault(); rename(r, String(new FormData(e.currentTarget).get('n'))); }}><input name="n" defaultValue={r.name} maxLength={120} autoFocus aria-label="Nama sesi" onBlur={(e) => rename(r, e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setEdit(null)} /></form>
-                  : <h3>{r.name}</h3>}
-                <small>{fmtDate(r.updated_at)}, {count(r)} locator</small>
-              </div>
-              <div className="row">
-                <button className="btn soft sm" onClick={() => open(r)}>Buka</button>
-                <button className="btn ghost sm" onClick={() => setEdit(r.id)}>Ganti nama</button>
-                <button className="ibtn" onClick={() => remove(r)} aria-label={`Hapus ${r.name}`} title="Hapus"><Icon name="trash" size={16} /></button>
-              </div>
-            </div>
-          ))}
-        </div>
+      {list.loading ? <p className="note" role="status">Memuat sesi…</p> : all.length === 0 && !list.error ? (
+        <div className="empty card"><div className="bugi-s"><Bugi /></div><p>Belum ada sesi. Rekam beberapa langkah di recorder, lalu tekan Simpan supaya muncul di sini.</p><Link className="btn go sm" href="/recorder">Buka recorder</Link></div>
+      ) : all.length > 0 && (
+        <>
+          <div className="toolbar">
+            <input className="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama sesi" aria-label="Cari nama sesi" />
+            <span className="note">{q.trim() ? `${rows.length} dari ${all.length} sesi` : `${all.length} sesi`}</span>
+          </div>
+          {rows.length === 0 ? <p className="note">Tidak ada sesi bernama “{q.trim()}”.</p> : (
+            <ul className="svlist">
+              {rows.map((r) => (
+                <li className="sv" key={r.id}>
+                  <div className="sv-main">
+                    {edit === r.id
+                      ? <form onSubmit={(e) => { e.preventDefault(); rename(r, String(new FormData(e.currentTarget).get('n'))); }}><input name="n" defaultValue={r.name} maxLength={120} autoFocus aria-label="Nama sesi" onBlur={(e) => rename(r, e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setEdit(null)} /></form>
+                      : <h3><button className="sv-name" onClick={() => open(r)}>{r.name}</button></h3>}
+                    <p className="sv-meta">{meta(r)}</p>
+                    <small>Diubah {fmtDate(r.updated_at)}</small>
+                  </div>
+                  <div className="sv-acts">
+                    <button className="btn dark sm" onClick={() => open(r)}>Buka di recorder</button>
+                    <button className="btn ghost sm" onClick={() => setEdit(r.id)}>Ganti nama</button>
+                    <button className="ibtn" onClick={() => remove(r)} aria-label={`Hapus ${r.name}`} title="Hapus"><Icon name="trash" size={16} /></button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </main>
   );

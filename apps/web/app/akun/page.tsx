@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { serverClient } from '@/lib/supabase/server';
 import { DeleteForm } from './DeleteForm';
@@ -10,20 +11,23 @@ export default async function Akun() {
     sb.from('profiles').select('full_name, role, created_at').eq('id', user.id).single(),
     sb.from('sessions').select('id', { count: 'exact', head: true }),
   ]);
+  const since = p?.created_at ? new Date(p.created_at).toLocaleDateString('id-ID', { dateStyle: 'long' }) : null;
   return (
     <main className="wrap page" style={{ maxWidth: 760 }}>
       <div className="page-head"><h1>Akun</h1></div>
-      <div className="card stack">
-        <div><small className="note">Nama</small><p style={{ fontWeight: 700 }}>{p?.full_name || '–'}</p></div>
-        <div><small className="note">Email</small><p style={{ fontWeight: 700 }}>{user.email}</p></div>
-        <div><small className="note">Peran</small><p style={{ fontWeight: 700 }}>{p?.role === 'admin' ? 'Admin' : 'Pengguna'}</p></div>
-        <p className="note">Ganti kata sandi lewat menu di pojok kanan atas.</p>
-      </div>
-      <div className="card stack" style={{ marginTop: 18 }}>
-        <h2 style={{ fontSize: 22, fontWeight: 800 }}>Hapus akun</h2>
-        <p>Akun dan {count ?? 0} sesi tersimpan akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.</p>
+      <dl className="card kv">
+        <dt>Nama</dt><dd>{p?.full_name || <span className="note">Belum diisi. Minta admin mengisinya.</span>}</dd>
+        <dt>Email</dt><dd>{user.email}</dd>
+        <dt>Peran</dt><dd>{p?.role === 'admin' ? 'Admin' : 'Pengguna'}</dd>
+        {since && <><dt>Dibuat</dt><dd>{since}</dd></>}
+        <dt>Sesi tersimpan</dt><dd><Link href="/tersimpan">{count ?? 0} sesi</Link></dd>
+        <dt>Kata sandi</dt><dd className="plain">Ganti lewat menu namamu di pojok kanan atas.</dd>
+      </dl>
+      <section className="zone stack" aria-labelledby="hapus">
+        <h2 id="hapus">Hapus akun</h2>
+        <p>Akun ini dan {count ?? 0} sesi tersimpan akan dihapus permanen. Tidak ada salinan yang bisa dikembalikan.</p>
         <DeleteForm email={user.email ?? ''} />
-      </div>
+      </section>
     </main>
   );
 }
