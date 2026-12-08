@@ -1,10 +1,9 @@
 'use server';
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { adminClient, serverClient } from '@/lib/supabase/server';
-import { afterLogin, safeNext } from '@/lib/auth';
+import { afterLogin } from '@/lib/auth';
 
-type State = { error?: string; ok?: string } | null;
+type State = { error?: string } | null;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function login(_: State, fd: FormData): Promise<State> {
@@ -23,33 +22,8 @@ export async function login(_: State, fd: FormData): Promise<State> {
   const sb = await serverClient();
   const { error } = await sb.auth.signInWithPassword({ email, password });
   await admin.from('login_attempts').insert({ email, success: !error });
-  if (error) return { error: /confirm/i.test(error.message) ? 'Email belum diverifikasi. Buka link di email pendaftaran.' : 'Email atau kata sandi salah.' };
+  if (error) return { error: /banned/i.test(error.message) ? 'Akun ini dinonaktifkan. Hubungi admin.' : 'Email atau kata sandi salah.' };
   redirect(await afterLogin(sb, String(fd.get('next') || '/recorder')));
-}
-
-export async function signup(_: State, fd: FormData): Promise<State> {
-  const name = String(fd.get('name') ?? '').trim();
-  const email = String(fd.get('email') ?? '').trim().toLowerCase();
-  const password = String(fd.get('password') ?? '');
-  if (!name) return { error: 'Isi nama.' };
-  if (!EMAIL.test(email)) return { error: 'Format email belum benar.' };
-  if (password.length < 8) return { error: 'Kata sandi minimal 8 karakter.' };
-  const h = await headers();
-  const origin = h.get('origin') ?? `https://${h.get('host')}`;
-  const next = safeNext(String(fd.get('next') || '/recorder'));
-  const sb = await serverClient();
-  const { error } = await sb.auth.signUp({
-    email, password,
-    options: {
-      data: { full_name: name },
-      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
-      // AUT-04: diisi widget Turnstile bila NEXT_PUBLIC_TURNSTILE_SITE_KEY diatur dan CAPTCHA aktif di Supabase.
-      captchaToken: String(fd.get('cf-turnstile-response') ?? '') || undefined,
-    },
-  });
-  if (error) return { error: /captcha/i.test(error.message) ? 'Verifikasi CAPTCHA gagal. Coba lagi.' : /rate|limit/i.test(error.message) ? 'Terlalu banyak pendaftaran. Coba lagi nanti.' : error.message };
-  // Supabase tidak memberi tahu bila email sudah terdaftar, agar daftar akun tidak bisa ditebak.
-  return { ok: `Link verifikasi dikirim ke ${email}. Buka link itu untuk mengaktifkan akun.` };
 }
 
 export async function logout() {

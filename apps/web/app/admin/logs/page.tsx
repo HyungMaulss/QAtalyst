@@ -39,7 +39,7 @@ export default function Logs() {
         <select aria-label="Pengguna" value={f.user} onChange={(e) => set({ user: e.target.value })}><option value="">Semua pengguna</option>{(users.data ?? []).map((u) => <option key={u.id} value={u.id}>{u.email}</option>)}</select>
         <select aria-label={tab === 'audit' ? 'Tabel' : 'Aksi'} value={f.what} onChange={(e) => set({ what: e.target.value })}>
           <option value="">{tab === 'audit' ? 'Semua tabel' : 'Semua aksi'}</option>
-          {(tab === 'audit' ? ['profiles', 'menus'] : ['login', 'logout', 'signup', 'save', 'delete', 'delete_account']).map((x) => <option key={x}>{x}</option>)}
+          {(tab === 'audit' ? ['auth.users', 'profiles', 'menus'] : ['login', 'logout', 'save', 'delete', 'delete_account']).map((x) => <option key={x}>{x}</option>)}
         </select>
         <input aria-label="Dari tanggal" type="date" value={f.from} onChange={(e) => set({ from: e.target.value })} />
         <input aria-label="Sampai tanggal" type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} />

@@ -1,14 +1,23 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
-import { ErrorNote, fmtDate, toast, useLoad } from '@/components/ui';
+import { Icon } from '@/components/icons';
+import { copyText, ErrorNote, fmtDate, toast, useLoad, withLoad } from '@/components/ui';
+import { createAccount, resetPassword, setActive } from './actions';
 
 type P = { id: string; email: string; full_name: string | null; role: string; active: boolean; created_at: string };
+const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+const genPass = () => Array.from(crypto.getRandomValues(new Uint32Array(12)), (x) => ABC[x % ABC.length]).join('');
 
 export default function Accounts() {
   const sb = supabase();
   const [q, setQ] = useState('');
   const [me, setMe] = useState('');
+  const [form, setForm] = useState(false);
+  const [pass, setPass] = useState('');
+  const [err, setErr] = useState('');
+  const [once, setOnce] = useState<{ email: string; password: string; what: string } | null>(null);
+  const [armed, setArmed] = useState<string | null>(null);
   useEffect(() => { sb.auth.getUser().then(({ data }) => setMe(data.user?.id ?? '')); }, [sb]);
   const term = q.trim().replace(/[,()%]/g, '');
   const users = useLoad<P[]>(() => {
@@ -17,35 +26,83 @@ export default function Accounts() {
     return x;
   }, [term]);
 
-  async function update(u: P, patch: Partial<P>, msg: string, undo?: Partial<P>) {
-    const { error } = await sb.from('profiles').update(patch).eq('id', u.id);
+  async function create(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const r = await withLoad(() => createAccount({ name: String(fd.get('name')), email: String(fd.get('email')), password: pass, role: String(fd.get('role')) }), 'Membuat akun');
+    if (r.error) { setErr(r.error); return; }
+    setForm(false); setErr('');
+    setOnce({ email: r.email!, password: r.password!, what: 'Akun dibuat.' });
+    users.reload();
+  }
+  async function reset(u: P) {
+    if (armed !== u.id) { setArmed(u.id); setTimeout(() => setArmed((a) => (a === u.id ? null : a)), 4000); return; }
+    setArmed(null);
+    const r = await withLoad(() => resetPassword(u.id), 'Mereset');
+    if (r.error) toast(r.error); else setOnce({ email: r.email!, password: r.password!, what: 'Kata sandi direset.' });
+  }
+  async function toggle(u: P) {
+    const r = await withLoad(() => setActive(u.id, !u.active), u.active ? 'Menonaktifkan' : 'Mengaktifkan');
+    if (r.error) { toast(r.error); return; }
+    users.reload();
+    toast(u.active ? `${u.email} tidak bisa masuk lagi.` : `${u.email} aktif lagi.`, 'Urungkan', () => toggle({ ...u, active: !u.active }));
+  }
+  async function role(u: P, v: string) {
+    const { error } = await sb.from('profiles').update({ role: v }).eq('id', u.id);
     if (error) { toast(`Gagal: ${error.message}`); return; }
     users.reload();
-    if (undo) toast(msg, 'Urungkan', () => update(u, undo, 'Dikembalikan.')); else toast(msg);
+    toast(`Peran ${u.email} diubah.`);
   }
 
   return (
     <>
       <div className="filters">
         <input type="search" placeholder="Cari email atau nama" aria-label="Cari akun" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="btn go sm" style={{ minWidth: 0, marginLeft: 'auto' }} onClick={() => { setForm(!form); setPass(genPass()); setErr(''); }} aria-expanded={form}><Icon name="plus" />Tambah akun</button>
       </div>
+      {form && (
+        <form className="card adm-form" onSubmit={create}>
+          <label className="f">Nama<input name="name" autoComplete="off" required autoFocus /></label>
+          <label className="f">Email<input name="email" type="email" autoComplete="off" required /></label>
+          <label className="f">Kata sandi awal
+            <span className="row" style={{ flexWrap: 'nowrap' }}>
+              <input value={pass} onChange={(e) => setPass(e.target.value)} className="mono" autoComplete="off" spellCheck={false} minLength={8} required />
+              <button type="button" className="ibtn" style={{ height: 46, width: 46 }} onClick={() => setPass(genPass())} aria-label="Buat kata sandi acak" title="Buat acak"><Icon name="dice" /></button>
+            </span>
+          </label>
+          <label className="f">Peran<select name="role" defaultValue="user"><option value="user">Pengguna</option><option value="admin">Superadmin</option></select></label>
+          <p className="field-err full" role="alert">{err && <><Icon name="alert" size={16} />{err}</>}</p>
+          <div className="row full"><button className="btn dark sm">Buat akun</button><button type="button" className="btn ghost sm" onClick={() => setForm(false)}>Batal</button></div>
+        </form>
+      )}
+      {once && (
+        <div className="notice once" role="status">
+          <span>{once.what} Berikan kata sandi ini ke <b>{once.email}</b>:</span>
+          <code>{once.password}</code>
+          <button className="copy" onClick={() => copyText(once.password, 'Kata sandi tersalin.')}><Icon name="copy" size={15} />Salin</button>
+          <button className="ibtn" style={{ marginLeft: 'auto' }} onClick={() => setOnce(null)} aria-label="Tutup"><Icon name="x" size={16} /></button>
+          <span className="note" style={{ flexBasis: '100%' }}>Kata sandi ini tidak akan ditampilkan lagi. Minta pengguna menggantinya setelah masuk.</span>
+        </div>
+      )}
       <ErrorNote error={users.error} retry={users.reload} />
       <div className="table-wrap">
         {users.loading ? <p className="note" style={{ padding: 16 }} role="status">Memuat akun…</p> : !(users.data ?? []).length ? <p className="note" style={{ padding: 16 }}>Tidak ada akun yang cocok.</p> : (
           <table>
-            <thead><tr><th>Email</th><th>Nama</th><th>Peran</th><th>Status</th><th>Terdaftar</th></tr></thead>
+            <thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Status</th><th>Dibuat</th><th><span className="sr-only">Aksi</span></th></tr></thead>
             <tbody>{users.data!.map((u) => {
               const self = u.id === me;
               return (
                 <tr key={u.id}>
-                  <td className="mono" style={{ overflowWrap: 'anywhere' }}>{u.email}{self && <span className="tag" style={{ marginLeft: 6 }}>Kamu</span>}</td>
-                  <td>{u.full_name ?? '–'}</td>
-                  <td><select aria-label={`Peran ${u.email}`} value={u.role} disabled={self} style={{ width: 'auto' }}
-                    onChange={(e) => update(u, { role: e.target.value }, `Peran ${u.email} diganti.`, { role: u.role })}>
-                    <option value="user">Pengguna</option><option value="admin">Admin</option></select></td>
-                  <td>{self ? 'Aktif' : <button className="btn ghost sm" onClick={() => update(u, { active: !u.active }, u.active ? `${u.email} dinonaktifkan.` : `${u.email} diaktifkan.`, { active: u.active })}>{u.active ? 'Nonaktifkan' : 'Aktifkan'}</button>}
-                    {!u.active && <span className="tag" style={{ marginLeft: 8 }}>Nonaktif</span>}</td>
+                  <td>{u.full_name ?? '–'}{self && <span className="tag warn" style={{ marginLeft: 6 }}>kamu</span>}</td>
+                  <td style={{ overflowWrap: 'anywhere' }}>{u.email}</td>
+                  <td><select aria-label={`Peran ${u.email}`} value={u.role} disabled={self} style={{ width: 'auto' }} onChange={(e) => role(u, e.target.value)}>
+                    <option value="user">Pengguna</option><option value="admin">Superadmin</option></select></td>
+                  <td><span className={u.active ? 'tag' : 'tag off'}>{u.active ? 'Aktif' : 'Nonaktif'}</span></td>
                   <td className="note">{fmtDate(u.created_at)}</td>
+                  <td><div className="row" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
+                    <button className="btn ghost sm" onClick={() => reset(u)}>{armed === u.id ? 'Klik lagi untuk reset' : 'Reset sandi'}</button>
+                    {!self && <button className="btn ghost sm" onClick={() => toggle(u)}>{u.active ? 'Nonaktifkan' : 'Aktifkan'}</button>}
+                  </div></td>
                 </tr>
               );
             })}</tbody>

@@ -14,13 +14,12 @@ Halaman yang direkam (halaman latihan atau ZIP impor) berjalan di iframe `sandbo
 ## 1. Supabase
 
 1. Buat project Supabase (Free). Di SQL Editor jalankan `supabase/migrations/0001_init.sql`.
-2. **Authentication > Sign In / Providers > Email**: aktifkan *Allow new users to sign up* dan *Confirm email*.
-3. **Authentication > URL Configuration**: Site URL = URL web app; tambahkan `https://<web>/auth/callback` ke Redirect URLs.
-4. (Opsional) **Authentication > Attack Protection**: aktifkan CAPTCHA dengan Cloudflare Turnstile, lalu isi `NEXT_PUBLIC_TURNSTILE_SITE_KEY` di web app.
-5. Jadikan akun pertama admin (daftar dulu lewat web, verifikasi email, lalu):
+2. **Authentication > Sign In / Providers**: matikan *Allow new users to sign up*. Akun hanya dibuat oleh superadmin, jadi tidak perlu konfirmasi email atau Redirect URL.
+3. Buat superadmin pertama: **Authentication > Users > Add user** (centang *Auto Confirm User*), lalu:
    ```sql
    update profiles set role = 'admin' where email = 'email-anda@contoh.com';
    ```
+4. Akun berikutnya dibuat dari menu **Kelola akun** (`/admin/accounts`): superadmin menentukan kata sandi awal dan bisa meresetnya. Pengguna mengganti kata sandi sendiri lewat menu di pojok kanan atas.
 
 ## 2. Web app
 

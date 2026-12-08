@@ -51,7 +51,7 @@ create index on audit_logs (at desc);
 create table activity_logs (
   id bigint generated always as identity primary key,
   user_id uuid default auth.uid(),
-  action text not null check (action in ('login', 'logout', 'signup', 'save', 'delete', 'delete_account')),
+  action text not null check (action in ('login', 'logout', 'save', 'delete', 'delete_account')),
   detail jsonb not null default '{}'::jsonb check (pg_column_size(detail) < 4096),
   at timestamptz not null default now()
 );
@@ -157,7 +157,7 @@ insert into menus (key, label, route, sort, roles) values
   ('beranda', 'Beranda', '/', 10, '{guest,user,admin}'),
   ('recorder', 'Recorder', '/recorder', 20, '{guest,user,admin}'),
   ('tersimpan', 'Tersimpan', '/tersimpan', 30, '{user,admin}'),
-  ('admin', 'Admin', '/admin', 40, '{admin}');
+  ('admin', 'Kelola akun', '/admin/accounts', 40, '{admin}');
 
 -- Akun yang sudah ada sebelum skema ini dibuat ikut mendapat profil.
 insert into profiles (id, email, full_name)

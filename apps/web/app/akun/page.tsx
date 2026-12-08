@@ -17,7 +17,7 @@ export default async function Akun() {
         <div><small className="note">Nama</small><p style={{ fontWeight: 700 }}>{p?.full_name || '–'}</p></div>
         <div><small className="note">Email</small><p style={{ fontWeight: 700 }}>{user.email}</p></div>
         <div><small className="note">Peran</small><p style={{ fontWeight: 700 }}>{p?.role === 'admin' ? 'Admin' : 'Pengguna'}</p></div>
-        <a className="note" href="/forgot">Ganti kata sandi lewat email</a>
+        <p className="note">Ganti kata sandi lewat menu di pojok kanan atas.</p>
       </div>
       <div className="card stack" style={{ marginTop: 18 }}>
         <h2 style={{ fontSize: 22, fontWeight: 800 }}>Hapus akun</h2>

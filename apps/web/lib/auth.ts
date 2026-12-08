@@ -2,7 +2,7 @@ import type { serverClient } from '@/lib/supabase/server';
 
 export const safeNext = (n: string) => (n.startsWith('/') && !n.startsWith('//') ? n : '/recorder');
 
-// Dipanggil setelah login berhasil (kata sandi, link verifikasi, atau Google): tolak akun nonaktif, catat log.
+// Dipanggil setelah login berhasil: tolak akun nonaktif, catat log.
 export async function afterLogin(sb: Awaited<ReturnType<typeof serverClient>>, next: string) {
   const { data: { user } } = await sb.auth.getUser();
   const { data: profile } = await sb.from('profiles').select('active').eq('id', user!.id).single();
