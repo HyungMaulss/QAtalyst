@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
-import { download, ErrorNote, fmtDate, useLoad } from '@/components/ui';
+import { download, ErrorNote, fmtDate, toast, useLoad, withLoad } from '@/components/ui';
 
 type Tab = 'audit' | 'activity';
 const csvCell = (v: unknown) => `"${String(typeof v === 'object' && v !== null ? JSON.stringify(v) : v ?? '').replace(/"/g, '""')}"`;
@@ -21,6 +21,20 @@ export default function Logs() {
     return q;
   }, [tab, f]);
   const set = (p: Partial<typeof f>) => setF({ ...f, ...p });
+  // ADM-04
+  const cfg = useLoad<{ log_retention_days: number } | null>(() => sb.from('settings').select('log_retention_days').maybeSingle(), []);
+  const keep = cfg.data?.log_retention_days ?? 90;
+  const [days, setDays] = useState('');
+  async function saveRetention(e: React.FormEvent) {
+    e.preventDefault();
+    const n = Number(days || keep);
+    if (!Number.isInteger(n) || n < 7 || n > 3650) { toast('Isi 7 sampai 3650 hari.'); return; }
+    await withLoad(async () => {
+      const { error } = await sb.from('settings').update({ log_retention_days: n }).eq('id', true);
+      if (error) { toast(`Gagal menyimpan: ${error.message}`); return; }
+      setDays(''); cfg.reload(); toast(`Log disimpan ${n} hari.`);
+    }, 'Menyimpan');
+  }
 
   function exportCsv() {
     const rows = (logs.data ?? []).map((r) => ({ ...r, user: email(r.user_id) }));
@@ -39,7 +53,7 @@ export default function Logs() {
         <select aria-label="Pengguna" value={f.user} onChange={(e) => set({ user: e.target.value })}><option value="">Semua pengguna</option>{(users.data ?? []).map((u) => <option key={u.id} value={u.id}>{u.email}</option>)}</select>
         <select aria-label={tab === 'audit' ? 'Tabel' : 'Aksi'} value={f.what} onChange={(e) => set({ what: e.target.value })}>
           <option value="">{tab === 'audit' ? 'Semua tabel' : 'Semua aksi'}</option>
-          {(tab === 'audit' ? ['auth.users', 'profiles', 'menus'] : ['login', 'logout', 'save', 'delete', 'delete_account']).map((x) => <option key={x}>{x}</option>)}
+          {(tab === 'audit' ? ['auth.users', 'profiles', 'menus', 'settings'] : ['login', 'logout', 'save', 'delete', 'delete_account']).map((x) => <option key={x}>{x}</option>)}
         </select>
         <input aria-label="Dari tanggal" type="date" value={f.from} onChange={(e) => set({ from: e.target.value })} />
         <input aria-label="Sampai tanggal" type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} />
@@ -47,7 +61,7 @@ export default function Logs() {
       </div>
       <ErrorNote error={logs.error} retry={logs.reload} />
       <div className="table-wrap">
-        {logs.loading ? <p className="note" style={{ padding: 16 }} role="status">Memuat log…</p> : !(logs.data ?? []).length ? <p className="note" style={{ padding: 16 }}>Tidak ada log untuk filter ini. Log disimpan 90 hari.</p> : tab === 'audit' ? (
+        {logs.loading ? <p className="note" style={{ padding: 16 }} role="status">Memuat log…</p> : !(logs.data ?? []).length ? <p className="note" style={{ padding: 16 }}>Tidak ada log untuk filter ini. Log disimpan {keep} hari.</p> : tab === 'audit' ? (
           <table><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Tabel</th><th>Perubahan</th></tr></thead>
             <tbody>{logs.data!.map((l) => (
               <tr key={l.id}><td className="note">{fmtDate(l.at)}</td><td>{email(l.user_id)}</td><td>{l.action}</td><td><span className="tag">{l.table_name}</span></td>
@@ -58,6 +72,13 @@ export default function Logs() {
             <tbody>{logs.data!.map((l) => <tr key={l.id}><td className="note">{fmtDate(l.at)}</td><td>{email(l.user_id)}</td><td>{l.action}</td><td className="mono note" style={{ overflowWrap: 'anywhere' }}>{JSON.stringify(l.detail)}</td></tr>)}</tbody></table>
         )}
       </div>
+      <form className="retention" onSubmit={saveRetention}>
+        <label htmlFor="keep">Simpan log selama</label>
+        <input id="keep" type="number" inputMode="numeric" min={7} max={3650} value={days} placeholder={String(keep)} onChange={(e) => setDays(e.target.value)} disabled={!cfg.data} />
+        <span>hari</span>
+        <button className="btn soft sm" disabled={!cfg.data || !days || Number(days) === keep}>Simpan</button>
+        <span className="note">Log lebih lama dihapus otomatis tiap malam.{cfg.error ? ' Jalankan migration 0002_settings.sql untuk mengaktifkan pengaturan ini.' : ''}</span>
+      </form>
     </>
   );
 }

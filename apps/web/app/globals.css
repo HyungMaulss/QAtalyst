@@ -292,3 +292,6 @@ pre.code { background: var(--mint); border-radius: 10px; padding: 10px; font-siz
 .modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: color-mix(in srgb, var(--forest) 40%, transparent); padding: 16px; }
 .mbox { background: var(--mint); border-radius: var(--r-card); padding: 22px; width: min(420px, 100%); display: grid; gap: 12px; }
 .mbox h2 { font-size: 24px; font-weight: 800; }
+.retention { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 16px; font-weight: 600; }
+.retention input { width: 96px; min-height: 40px; }
+.retention .note { flex-basis: 100%; font-weight: 400; }

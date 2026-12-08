@@ -13,7 +13,7 @@ Halaman yang direkam (halaman latihan atau ZIP impor) berjalan di iframe `sandbo
 
 ## 1. Supabase
 
-1. Buat project Supabase (Free). Di SQL Editor jalankan `supabase/migrations/0001_init.sql`.
+1. Buat project Supabase (Free). Di SQL Editor jalankan `supabase/migrations/0001_init.sql`, lalu `0002_settings.sql`. Database yang sudah berjalan cukup menjalankan `0002_settings.sql`.
 2. **Authentication > Sign In / Providers**: matikan *Allow new users to sign up*. Akun hanya dibuat oleh superadmin, jadi tidak perlu konfirmasi email atau Redirect URL.
 3. Buat superadmin pertama: **Authentication > Users > Add user** (centang *Auto Confirm User*), lalu:
    ```sql
@@ -41,7 +41,7 @@ Deploy ke Vercel: Root Directory `apps/web`, environment variable sama dengan `.
 | `CRON_SECRET` | sama dengan `CRON_SECRET` di web app |
 | `SUPABASE_DB_URL` | connection string Postgres (Project Settings > Database) |
 
-Harian: hapus log audit/aktivitas > 90 hari dan catatan percobaan login > 30 hari (sekaligus menjaga project Supabase tidak di-pause). Mingguan: backup skema `public` sebagai artifact 35 hari.
+Harian: hapus log audit/aktivitas lebih lama dari retensi (default 90 hari, diatur admin di halaman Log) dan catatan percobaan login > 30 hari (sekaligus menjaga project Supabase tidak di-pause). Mingguan: backup skema `public` sebagai artifact 35 hari.
 
 ## Test
 
