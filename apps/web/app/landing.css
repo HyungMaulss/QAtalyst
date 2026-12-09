@@ -101,16 +101,106 @@
 /* ---------- Penutup ---------- */
 .lp-end { background: var(--forest); color: var(--mint); padding: clamp(48px, 6vw, 80px) 0 20px; }
 .lp-end :focus-visible { outline-color: var(--mint); }
-.lp-end .wrap { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 28px 48px; align-items: center; }
+.lp-end .wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px 48px; align-items: center; }
 .lp-end-bugi { width: 116px; }
 .lp-end-main { display: grid; gap: 20px; justify-items: start; }
 .lp-end-main h2 { max-width: 20ch; }
-.lp-end-plan h3 { font-size: 15px; font-weight: 700; color: var(--leaf); margin-bottom: 10px; }
-.lp-end-plan ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-weight: 600; }
 .lp-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between; align-items: center; border-top: 1.5px solid color-mix(in srgb, var(--mint) 18%, var(--forest)); padding-top: 8px; font-size: 14px; color: var(--leaf); }
-.lp-foot nav { display: flex; gap: 8px 18px; }
+.lp-foot nav { display: flex; flex-wrap: wrap; gap: 0 18px; }
 .lp-foot a { display: inline-flex; align-items: center; min-height: 44px; color: var(--mint); }
 .lp-foot a:hover { color: var(--leaf); }
+
+/* ---------- Load test ---------- */
+.lp-load { padding: clamp(56px, 7vw, 112px) 0; background: var(--card); }
+.lp-load .wrap { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(28px, 5vw, 80px); align-items: start; }
+.lp-load-copy { display: grid; gap: 16px; justify-items: start; }
+.lp-load-copy h2 { max-width: 16ch; }
+.lp-load-copy > p:not(.note) { font-size: 17px; max-width: 36em; }
+.lp-load-copy pre { margin: 4px 0; max-width: 100%; padding: 14px 18px; border-radius: 14px; background: var(--forest); color: var(--mint); font-size: 13.5px; overflow-x: auto; }
+.lp-load-cap { font-size: 14px; font-weight: 700; color: var(--muted); margin-bottom: 10px; }
+.lp-load-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lp-load-list li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 16px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--mint); border: 1.5px solid transparent; transition: border-color .2s, transform .2s; }
+.lp-load-list li:hover { border-color: var(--edge); transform: translateX(4px); }
+.lp-load-list b { font-size: 16px; margin-right: 8px; }
+.lp-load-list span { font-size: 14px; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lp-load-list small { display: block; font-size: 14px; margin-top: 2px; }
+/* Garis VU: oranye karena ini satu-satunya grafik di beranda dan sama dengan warna batang progres recorder. */
+.ls { width: 112px; height: 42px; overflow: visible; }
+.ls polyline { fill: none; stroke: var(--forest); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.ls-base { stroke: var(--line); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.lp-load-list li:hover .ls polyline { stroke: var(--orange); }
+
+/* ---------- Bentuk latar ----------
+   Kotak putus-putus oranye = sorotan elemen di recorder, siku = penanda bidik, gumpal = daun merek.
+   Diam di tempat (tanpa gerak berulang); hanya muncul sekali saat bagian pertama kali terlihat. */
+.lp > section, .lp-end { position: relative; isolation: isolate; }
+.lp-shapes { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.lp-shapes > * { position: absolute; display: block; }
+.sh-blob { width: 420px; aspect-ratio: 1; background: var(--leaf); opacity: .45; border-radius: 62% 38% 55% 45% / 48% 60% 40% 52%; }
+.sh-box { width: 180px; height: 110px; border: 2px dashed var(--orange); border-radius: 14px; opacity: .55; rotate: -8deg; }
+.sh-ring { width: 260px; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--forest); opacity: .1; }
+.sh-aim { width: 46px; height: 46px; fill: none; stroke: var(--forest); stroke-width: 3; stroke-linecap: round; opacity: .3; }
+.s-hero .sh-blob { right: -90px; top: -70px; width: 560px; }
+.s-hero .sh-box { left: -50px; bottom: -30px; }
+.s-hero .sh-ring { left: 34%; top: -150px; }
+.s-hero .sh-aim { left: 41%; bottom: 72px; }
+.s-ladder .sh-blob { left: -220px; bottom: -160px; opacity: .3; }
+.s-ladder .sh-box { right: 4%; top: 56px; rotate: 6deg; width: 140px; height: 84px; }
+.s-ladder .sh-ring { right: -230px; bottom: 6%; width: 340px; }
+.s-ladder .sh-aim { left: 30%; top: 40px; }
+.s-try .sh-blob { left: -180px; top: -200px; background: var(--mint); opacity: .35; }
+.s-try .sh-box { right: 5%; bottom: 48px; rotate: -5deg; opacity: .7; }
+.s-try .sh-ring { right: 18%; top: -120px; opacity: .14; }
+.s-try .sh-aim { right: 8%; top: 64px; opacity: .4; }
+.s-load .sh-blob { right: -160px; top: 30%; background: var(--mint); opacity: .8; }
+.s-load .sh-box { left: 44%; bottom: 36px; rotate: 4deg; }
+.s-load .sh-ring { left: -110px; top: -100px; border-color: var(--forest); }
+.s-load .sh-aim { right: 6%; top: 44px; }
+.s-end .sh-blob { right: -140px; top: -180px; background: var(--mint); opacity: .06; }
+.s-end .sh-box { left: 22%; top: 30px; opacity: .35; }
+.s-end .sh-ring { left: -80px; bottom: -120px; border-color: var(--mint); opacity: .12; }
+.s-end .sh-aim { right: 30%; bottom: 80px; stroke: var(--mint); opacity: .2; }
+
+/* ---------- Gerak ----------
+   Hero masuk sekali. Langkah di mock muncul satu per satu seperti sedang direkam.
+   Bagian lain naik pelan saat discroll (hanya browser yang mendukung animation-timeline; yang lain langsung tampil). */
+@keyframes lp-rise { from { opacity: 0; translate: 0 18px; } }
+@keyframes lp-pop { from { opacity: 0; scale: .7; } }
+.lp-hero-copy > * { animation: lp-rise .6s cubic-bezier(.2, .7, .3, 1) backwards; }
+.lp-hero-copy > :nth-child(2) { animation-delay: .08s; }
+.lp-hero-copy > :nth-child(3) { animation-delay: .16s; }
+.lp-hero-copy > :nth-child(4) { animation-delay: .24s; }
+.m-browser { animation: lp-rise .7s .1s cubic-bezier(.2, .7, .3, 1) backwards; }
+.m-panel { animation: lp-rise .7s .3s cubic-bezier(.2, .7, .3, 1) backwards; }
+.m-panel li { animation: lp-rise .45s cubic-bezier(.2, .7, .3, 1) backwards; }
+.m-panel li:nth-child(1) { animation-delay: .7s; }
+.m-panel li:nth-child(2) { animation-delay: 1.1s; }
+.m-panel li:nth-child(3) { animation-delay: 1.5s; }
+.lp-shapes > * { animation: lp-pop .9s cubic-bezier(.2, .7, .3, 1) backwards; }
+.lp-shapes > :nth-child(2) { animation-delay: .15s; }
+.lp-shapes > :nth-child(3) { animation-delay: .3s; }
+.lp-shapes > :nth-child(4) { animation-delay: .45s; }
+@supports (animation-timeline: view()) {
+  .lp-ladder-intro, .lp-try .wrap > *, .lp-src h2, .lp-src dl > div, .lp-load-copy, .lp-load-cap, .lp-notes .wrap > *, .lp-end .wrap > *, .lp-rungs li, .lp-load-list li {
+    animation: lp-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%;
+  }
+  .lp-shapes > * { animation: lp-pop linear both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
+  .s-hero > * { animation: lp-pop .9s cubic-bezier(.2, .7, .3, 1) backwards; animation-timeline: auto; }
+}
+
+/* Hover: baris yang bisa dibaca dimundurkan sedikit, supaya jelas mana yang sedang ditunjuk. */
+.lp-rungs li { transition: background .2s, padding .2s; border-radius: 0; }
+.lp-rungs li:hover { background: var(--card); padding-inline: 12px; }
+.lp-src dl > div { transition: background .2s; }
+.lp-src dl > div:not(.hl):hover { background: color-mix(in srgb, var(--card) 60%, var(--mint)); }
+.m-panel li { transition: translate .2s, background .2s; }
+.m-panel li:hover { translate: 3px 0; background: color-mix(in srgb, var(--leaf) 35%, var(--mint)); }
+.m-browser, .m-panel { transition: rotate .3s, translate .3s; }
+.mock:hover .m-panel { translate: 6px -6px; }
+.lp-end-bugi { transition: rotate .3s; }
+.lp-end-bugi:hover { rotate: -6deg; }
+.lp-foot a { text-decoration-thickness: 1.5px; text-underline-offset: 4px; transition: color .15s, text-underline-offset .15s; }
+.lp-foot a:hover { text-underline-offset: 7px; }
 
 /* ---------- Layar lebih kecil ---------- */
 @media (max-width: 1080px) {
@@ -122,8 +212,7 @@
   .lp-ladder .wrap, .lp-src dl > div, .lp-try .wrap, .lp-notes .wrap { grid-template-columns: minmax(0, 1fr); }
   .lp-ladder-intro { position: static; }
   .lp-try-copy { order: 0; }
-  .lp-end .wrap { grid-template-columns: auto minmax(0, 1fr); }
-  .lp-end-plan { grid-column: 1 / -1; }
+  .lp-load .wrap { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   .m-browser { grid-column: 1 / -1; }
@@ -132,6 +221,10 @@
   .lp-rungs li { grid-template-columns: minmax(0, 1fr) auto; }
   .lp-rungs code { grid-column: 1 / -1; }
   .lp .try { padding: 16px; }
+  .sh-blob { width: 300px !important; }
+  .s-hero .sh-ring, .s-hero .sh-aim, .s-ladder .sh-aim { display: none; }
+  .lp-load-list li { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; }
+  .ls { width: 84px; }
 }
 @media (max-width: 560px) {
   .lp-end .wrap { grid-template-columns: minmax(0, 1fr); }

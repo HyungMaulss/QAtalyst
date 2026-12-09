@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   icons: { icon: '/icon.png' },
 };
 
-const FALLBACK: Menu[] = [{ label: 'Beranda', route: '/', roles: ['guest', 'user', 'admin'] }, { label: 'Recorder', route: '/recorder', roles: ['guest', 'user', 'admin'] }];
+const FALLBACK: Menu[] = [{ label: 'Beranda', route: '/', roles: ['guest', 'user', 'admin'] }, { label: 'Recorder', route: '/recorder', roles: ['guest', 'user', 'admin'] }, { label: 'Load test', route: '/load', roles: ['guest', 'user', 'admin'] }];
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   let user: { email: string; name: string; role: string } | null = null;

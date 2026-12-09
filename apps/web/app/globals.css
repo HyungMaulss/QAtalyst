@@ -369,3 +369,74 @@ span.chg { display: flex; flex-wrap: wrap; gap: 2px 14px; }
   .mroles legend { width: 100%; margin-bottom: 4px; }
   .mrow .btn { justify-self: start; }
 }
+
+/* ---------- Load test ---------- */
+.lt .page-head .note { max-width: 62ch; }
+.lt > .notice { margin-bottom: 16px; }
+.lt-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; }
+@media (max-width: 900px) { .lt-grid { grid-template-columns: minmax(0, 1fr); } }
+.lt h2 { font-size: 20px; font-weight: 750; }
+.lt h3 { font-size: 16px; font-weight: 750; margin-top: 4px; }
+.lt code { font-size: 13.5px; }
+.lt-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.lt-imp summary { cursor: pointer; font-weight: 700; font-size: 14.5px; min-height: 32px; display: flex; align-items: center; }
+.lt-imp[open] summary { margin-bottom: 8px; }
+.lt-reqs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lt-reqs li { background: var(--mint); border: 1.5px solid var(--line); border-radius: var(--r-btn); }
+.lt-reqs li.on { border-color: var(--edge); }
+.lt-rh { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.lt-rh strong { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.lt-url { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.lt-rb { padding: 4px 12px 14px; }
+.lt-mu { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 8px; }
+.lt-st td:first-child { width: 56px; font-weight: 700; }
+.lt-st td:last-child { width: 56px; }
+.lt-st .ibtn { width: 36px; height: 36px; }
+.lt-code { margin: 0; max-height: 340px; overflow: auto; background: var(--forest); color: var(--mint); border-radius: var(--r-btn); padding: 14px 16px; font-size: 13px; line-height: 1.6; white-space: pre; }
+.lt-out { margin-bottom: 16px; }
+.lt-run { display: grid; gap: 8px; border-top: 1.5px solid var(--line); padding-top: 14px; }
+.lt-run code { background: var(--mint); border-radius: 9px; padding: 8px 12px; overflow-x: auto; white-space: nowrap; }
+.lt-kv { padding: 0; }
+.lt-th { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lt-th li { display: flex; gap: 10px; align-items: center; }
+@media (max-width: 480px) { .lt-rh strong { max-width: 55%; } .lt-url { display: none; } .kv.lt-kv { grid-template-columns: 1fr; } .kv.lt-kv dt { padding-bottom: 0; border: 0; } }
+
+/* ---------- Gerak di semua halaman ----------
+   Isi halaman naik sekali saat dibuka; menu dan dialog muncul dari asalnya. Hover memberi tanda "bisa ditekan".
+   Tidak ada gerak berulang, dan semuanya mati kalau pengguna memilih kurangi gerak (aturan di atas). */
+@keyframes rise { from { opacity: 0; translate: 0 10px; } }
+@keyframes pop { from { opacity: 0; scale: .96; } }
+@keyframes fade { from { opacity: 0; } }
+main.page > *, main.login > * { animation: rise .45s cubic-bezier(.2, .7, .3, 1) backwards; }
+main.page > :nth-child(2), main.login > :nth-child(2) { animation-delay: .05s; }
+main.page > :nth-child(3) { animation-delay: .1s; }
+main.page > :nth-child(4) { animation-delay: .15s; }
+main.page > :nth-child(n+5) { animation-delay: .2s; }
+.svlist > li, tbody tr, .lt-reqs > li { animation: rise .35s cubic-bezier(.2, .7, .3, 1) backwards; }
+.svlist > li:nth-child(2), tbody tr:nth-child(2), .lt-reqs > li:nth-child(2) { animation-delay: .04s; }
+.svlist > li:nth-child(3), tbody tr:nth-child(3), .lt-reqs > li:nth-child(3) { animation-delay: .08s; }
+.svlist > li:nth-child(n+4), tbody tr:nth-child(n+4), .lt-reqs > li:nth-child(n+4) { animation-delay: .12s; }
+.um-menu { animation: pop .16s ease-out; transform-origin: top right; }
+.um-menu.up { transform-origin: bottom left; }
+.modal { animation: fade .18s ease-out; }
+.mbox { animation: pop .22s cubic-bezier(.2, .7, .3, 1); }
+
+.btn { transition: background .15s, border-color .15s, transform .1s, translate .15s, box-shadow .15s; }
+.btn:not(:disabled):hover { translate: 0 -1px; }
+.btn.go:not(:disabled):hover, .btn.dark:not(:disabled):hover { box-shadow: 0 6px 16px color-mix(in srgb, var(--forest) 18%, transparent); }
+.btn svg { transition: translate .15s; }
+.btn.go:not(:disabled):hover svg, .btn.dark:not(:disabled):hover svg { translate: 1px 0; }
+.ibtn, .nav a, .seg button, .copy, .tab, .um-menu a, .um-menu button { transition: background .15s, color .15s, border-color .15s; }
+.tab:not(.on):hover { background: color-mix(in srgb, var(--mint) 75%, transparent); }
+.sv { transition: background .15s; }
+.sv:hover { background: color-mix(in srgb, var(--leaf) 28%, var(--card)); }
+tbody tr { transition: background .15s; }
+tbody tr:hover { background: color-mix(in srgb, var(--leaf) 22%, transparent); }
+/* Langkah baru di recorder masuk dari bawah, jadi terlihat mana yang barusan tercatat. */
+.it, .go-row { animation: rise .3s cubic-bezier(.2, .7, .3, 1) backwards; }
+.it { transition: box-shadow .15s; }
+.it:hover { box-shadow: inset 0 0 0 1.5px var(--edge); }
+.lt-reqs > li { transition: border-color .15s; }
+.lt-reqs > li:hover { border-color: var(--edge); }
+input, select, textarea { transition: border-color .15s, box-shadow .15s; }
+input:hover:not(:focus):not(:disabled), select:hover:not(:focus):not(:disabled), textarea:hover:not(:focus):not(:disabled) { border-color: var(--forest); }

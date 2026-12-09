@@ -2,9 +2,40 @@ import Link from 'next/link';
 import { InspectDemo } from '@/components/LandingDemos';
 import { Bugi } from '@/components/Bugi';
 import { Icon } from '@/components/icons';
+import { PRESETS, totalDuration, maxVus } from '@qatalyst/core';
 import './landing.css';
 
-// Urutan dan skor diambil dari packages/core/src/recorder.js (fungsi locators dan cssPath). Ubah di sini kalau di sana berubah.
+const LINKEDIN = 'https://www.linkedin.com/in/tegarmaulana/';
+
+// Bentuk beban tiap preset, digambar dari PRESETS di packages/core dengan VU dasar 10 (angka yang sama dengan bawaan halaman Load test).
+const LOAD_VUS = 10;
+const LOADS = [
+  { key: 'smoke', name: 'Smoke', use: 'memastikan skrip jalan sebelum beban sungguhan' },
+  { key: 'load', name: 'Load', use: 'beban harian yang wajar' },
+  { key: 'stress', name: 'Stress', use: 'mencari di titik mana layanan mulai melambat' },
+  { key: 'spike', name: 'Spike', use: 'lonjakan mendadak, misalnya saat promo dibuka' },
+  { key: 'soak', name: 'Soak', use: 'beban tetap berjam-jam untuk memancing kebocoran memori' },
+].map((p) => ({ ...p, stages: PRESETS[p.key](LOAD_VUS) as { duration: number; target: number }[] }));
+const mins = (s: number) => (s >= 3600 ? `${Math.round(s / 60)} menit` : s >= 60 ? `${Math.round(s / 6) / 10} menit`.replace('.', ',') : `${s} detik`);
+
+// Garis VU terhadap waktu. Sumbu x dinormalkan per preset supaya bentuknya terbaca; durasi aslinya ditulis di sebelahnya.
+function LoadShape({ stages }: { stages: { duration: number; target: number }[] }) {
+  const T = totalDuration(stages) || 1, V = 50;
+  let t = 0;
+  const pts = ['0,40', ...stages.map((s) => { t += s.duration; return `${((t / T) * 120).toFixed(1)},${(40 - (s.target / V) * 36).toFixed(1)}`; })];
+  return <svg className="ls" viewBox="0 0 120 42" aria-hidden="true" preserveAspectRatio="none"><path d="M0 40.5H120" className="ls-base" /><polyline points={pts.join(' ')} /></svg>;
+}
+
+// Motif latar diambil dari recorder: kotak sorot bergaris putus (elemen yang sedang ditunjuk) dan siku bidik. Gumpal daun = warna merek.
+function Shapes({ kind }: { kind: string }) {
+  return (
+    <div className={`lp-shapes s-${kind}`} aria-hidden="true">
+      <i className="sh-blob" /><i className="sh-box" /><i className="sh-ring" />
+      <svg className="sh-aim" viewBox="0 0 40 40"><path d="M2 12V2h10M28 2h10v10M38 28v10H28M12 38H2V28" /></svg>
+    </div>
+  );
+}
+
 const LADDER: { kind: string; score: number; shown?: string; code: string }[] = [
   { kind: 'data-testid', score: 100, code: 'page.getByTestId("login-submit")' },
   { kind: 'Role dan nama', score: 90, code: 'page.getByRole("button", { name: "Masuk", exact: true })' },
@@ -72,6 +103,7 @@ export default function Home() {
   return (
     <main className="lp">
       <section className="lp-hero">
+        <Shapes kind="hero" />
         <div className="wrap">
           <div className="lp-hero-copy">
             <h1>Klik elemennya, salin locator-nya.</h1>
@@ -87,6 +119,7 @@ export default function Home() {
       </section>
 
       <section className="lp-ladder" aria-labelledby="urutan-t">
+        <Shapes kind="ladder" />
         <div className="wrap">
           <div className="lp-ladder-intro">
             <h2 id="urutan-t">Kenapa yang keluar getByTestId, bukan XPath panjang</h2>
@@ -106,6 +139,7 @@ export default function Home() {
       </section>
 
       <section className="lp-try" id="coba" aria-labelledby="coba-t">
+        <Shapes kind="try" />
         <div className="wrap">
           <div className="lp-try-copy">
             <h2 id="coba-t">Coba di form kecil ini</h2>
@@ -136,6 +170,35 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="lp-load" aria-labelledby="beban-t">
+        <Shapes kind="load" />
+        <div className="wrap">
+          <div className="lp-load-copy">
+            <h2 id="beban-t">Load test tanpa menulis skrip k6 dari nol</h2>
+            <p>Salin request dari tab Network di DevTools sebagai cURL, atau impor koleksi Postman, OpenAPI, dan HAR. Pilih pola beban, pasang batas lulus, lalu unduh skrip k6 atau rencana JMeter.</p>
+            <p>Token dari respons login bisa diteruskan ke request berikutnya. Rahasia ditulis sebagai <code>{'{{env.TOKEN}}'}</code> dan baru diisi saat skrip dijalankan, jadi tidak ikut tersimpan di file.</p>
+            <pre><code>k6 run --summary-export=hasil.json qatalyst.k6.js</code></pre>
+            <p className="note">Bebannya dikirim dari komputermu, bukan dari server QAtalyst. Setelah selesai, buka hasil.json di halaman yang sama untuk melihat p95, persen request gagal, dan batas mana yang dilanggar.</p>
+            <Link className="btn dark" href="/load">Buka load test</Link>
+          </div>
+          <div className="lp-load-list">
+            <p className="lp-load-cap">Lima pola bawaan, digambar dengan VU dasar {LOAD_VUS}</p>
+            <ul>
+              {LOADS.map((p) => (
+                <li key={p.key}>
+                  <LoadShape stages={p.stages} />
+                  <div>
+                    <b>{p.name}</b>
+                    <span>{mins(totalDuration(p.stages))}, puncak {maxVus(p.stages)} VU</span>
+                    <small>Untuk {p.use}.</small>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
       <section className="lp-notes" aria-labelledby="catat-t">
         <div className="wrap">
           <div className="lp-secret">
@@ -146,6 +209,8 @@ export default function Home() {
           <ul className="lp-small">
             <li><kbd>Alt</kbd> + klik pada teks membuat assertion, bukan klik. Hasilnya langkah seperti Pastikan teks atau Pastikan nilai.</li>
             <li>Ada bagian yang tidak perlu dicatat? Tekan Pause. Pintasannya <kbd>Alt</kbd><kbd>Shift</kbd><kbd>R</kbd> untuk mulai, <kbd>P</kbd> untuk jeda, <kbd>S</kbd> untuk selesai.</li>
+            <li>Setelah Stop, tekan Jalankan untuk memutar ulang langkahnya di kotak yang sama. Langkah yang gagal diberi tanda beserta alasannya, misalnya elemen tidak ditemukan.</li>
+            <li>Tab baru dan file yang terunduh ikut tercatat, jadi skrip Playwright yang keluar bisa memeriksa nama file unduhan.</li>
             <li>Nama elemen bisa diganti langsung di daftar. Nama itu yang dipakai saat kamu menyalin page object.</li>
             <li>Ekspor sebagai page object, JSON, atau CSV. Sesi lengkap bisa diunduh sebagai .json dan diimpor lagi nanti.</li>
             <li>Tanpa akun, draf terakhir tetap tersimpan di browser ini. Dengan akun, sesi masuk ke menu Tersimpan dan bisa dibuka dari perangkat lain. Akun dibuat oleh admin.</li>
@@ -154,23 +219,19 @@ export default function Home() {
       </section>
 
       <footer className="lp-end">
+        <Shapes kind="end" />
         <div className="wrap">
           <div className="lp-end-bugi"><Bugi /></div>
           <div className="lp-end-main">
             <h2>Halaman latihan sudah siap di recorder. Tinggal tekan Rekam.</h2>
             <Link className="btn go" href="/recorder"><Icon name="rec" />Buka recorder</Link>
           </div>
-          <div className="lp-end-plan">
-            <h3>Direncanakan, belum tersedia</h3>
-            <ul>
-              <li>Load test</li>
-              <li>Laporan hasil test</li>
-              <li>Rekaman aplikasi Android</li>
-            </ul>
-          </div>
           <div className="lp-foot">
-            <span>QAtalyst</span>
-            <nav aria-label="Tautan bawah"><Link href="/recorder">Recorder</Link><Link href="/login">Masuk</Link></nav>
+            <span>© {new Date().getFullYear()} Tegar Maulana</span>
+            <nav aria-label="Tautan bawah">
+              <Link href="/recorder">Recorder</Link><Link href="/load">Load test</Link><Link href="/login">Masuk</Link>
+              <a href={LINKEDIN} target="_blank" rel="noopener noreferrer">LinkedIn<span className="sr-only"> Tegar Maulana (tab baru)</span></a>
+            </nav>
           </div>
         </div>
       </footer>

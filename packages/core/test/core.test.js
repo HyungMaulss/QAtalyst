@@ -105,6 +105,12 @@ test('jmx memakai ${var} dan XML aman', () => {
   assert.match(x, /<stringProp name="HTTPSampler.path">\/me\?q=1<\/stringProp>/);
 });
 
+test('{{env.X}} dibaca dari environment, bukan ditulis di skrip', () => {
+  const cfg = { ...loadCfg, requests: [{ ...loadCfg.requests[1], auth: { type: 'bearer', token: '{{env.TOKEN}}' } }] };
+  assert.match(k6Script(cfg), /Bearer \$\{__ENV\["TOKEN"\]\}/);
+  assert.match(jmeterPlan(cfg), /Bearer \$\{__P\(TOKEN\)\}/);
+});
+
 test('parser laporan', () => {
   const j = parseJUnit(`<testsuite><testcase classname="a" name="ok" time="0.5"/><testcase name="bad &amp; x" time="1"><failure message="boom"/></testcase><testcase name="s"><skipped/></testcase></testsuite>`);
   assert.equal(j.status, 'failed');

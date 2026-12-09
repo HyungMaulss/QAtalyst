@@ -14,7 +14,7 @@ Halaman yang direkam (halaman latihan atau ZIP impor) berjalan di iframe `sandbo
 
 ## 1. Supabase
 
-1. Buat project Supabase (Free). Di SQL Editor jalankan `supabase/migrations/0001_init.sql`, lalu `0002_settings.sql`. Database yang sudah berjalan cukup menjalankan `0002_settings.sql`.
+1. Buat project Supabase (Free). Di SQL Editor jalankan `supabase/migrations/0001_init.sql`, `0002_settings.sql`, lalu `0003_load_menu.sql`. Database yang sudah berjalan cukup menjalankan file yang belum pernah dijalankan.
 2. **Authentication > Sign In / Providers**: matikan *Allow new users to sign up*. Akun hanya dibuat oleh superadmin, jadi tidak perlu konfirmasi email atau Redirect URL.
 3. Buat superadmin pertama: **Authentication > Users > Add user** (centang *Auto Confirm User*), lalu:
    ```sql

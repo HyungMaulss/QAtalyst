@@ -3,6 +3,7 @@
 //                auth: { type: 'none'|'bearer'|'basic'|'apikey', token, username, password, key, value }, extract: { var: 'json.path' } }],
 //   stages: [{ duration: detik, target: VU }], thresholds: { p95: ms, errorRate: persen }, sleep: detik }
 // Placeholder {{var}} di url/header/body diisi dari hasil extract request sebelumnya (PERF-03).
+// {{env.NAMA}} dibaca dari environment saat test jalan (k6: -e NAMA=..., JMeter: -JNAMA=...), jadi token tidak tertulis di skrip.
 
 export const PRESETS = {
   smoke: (vus) => [{ duration: 30, target: Math.min(vus, 2) }],
@@ -43,7 +44,7 @@ export function requestHeaders(r) {
 // String JS template literal; {{var}} -> ${vars["var"]}
 function tpl(s) {
   const esc = String(s ?? '').replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${');
-  return '`' + esc.replace(/\{\{\s*([\w.-]+)\s*\}\}/g, (_, v) => `\${vars[${JSON.stringify(v)}]}`) + '`';
+  return '`' + esc.replace(/\{\{\s*([\w.-]+)\s*\}\}/g, (_, v) => (v.startsWith('env.') ? `\${__ENV[${JSON.stringify(v.slice(4))}]}` : `\${vars[${JSON.stringify(v)}]}`)) + '`';
 }
 
 function k6Body(r) {
@@ -78,6 +79,7 @@ export const options = {
   thresholds: {
 ${th.join('\n')}
   },
+  summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'p(99)'],
 };
 
 export default function () {
@@ -90,7 +92,7 @@ ${body}
 }
 
 const xml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const jm = (s) => String(s ?? '').replace(/\{\{\s*([\w.-]+)\s*\}\}/g, '${$1}');
+const jm = (s) => String(s ?? '').replace(/\{\{\s*([\w.-]+)\s*\}\}/g, (_, v) => (v.startsWith('env.') ? `\${__P(${v.slice(4)})}` : `\${${v}}`));
 
 export function jmeterPlan(config) {
   const { requests = [], stages = [], thresholds = {} } = config;
