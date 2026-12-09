@@ -163,7 +163,8 @@ function start(u: URL, ck: Record<string, string>) {
   h.append('set-cookie', setCk(TOK, t!, 8 * 3600));
   h.append('set-cookie', setCk(ORI, encodeURIComponent(target.origin), 8 * 3600));
   // Situs berbeda dari sesi sebelumnya: buang cookie situs lama supaya tidak ikut terkirim.
-  if (decodeURIComponent(ck[ORI] ?? '') !== target.origin) {
+  // fresh=1 (putar ulang dari awal): mulai seperti browser baru, tanpa cookie login sebelumnya.
+  if (u.searchParams.get('fresh') || decodeURIComponent(ck[ORI] ?? '') !== target.origin) {
     for (const k of Object.keys(ck)) if (!k.startsWith('__qat_')) h.append('set-cookie', `${k}=; Path=/; Max-Age=0${attrs()}`);
   }
   return new Response(null, { status: 302, headers: h });

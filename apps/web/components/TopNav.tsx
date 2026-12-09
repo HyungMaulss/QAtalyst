@@ -45,7 +45,7 @@ export function TopNav({ user, menus }: { user: { email: string; name: string; r
                   {user.role === 'admin' && <Link role="menuitem" href="/admin/accounts"><Icon name="shield" />Kelola akun</Link>}
                   <button role="menuitem" onClick={() => { setUm(false); setPw(true); }}><Icon name="key" />Ganti kata sandi</button>
                   <Link role="menuitem" href="/akun"><Icon name="user" />Akun</Link>
-                  <button role="menuitem" onClick={() => withLoad(() => logout(), 'Keluar')}><Icon name="out" />Keluar</button>
+                  <button role="menuitem" onClick={() => withLoad(() => logout(), 'Keluar dari akun')}><Icon name="out" />Keluar</button>
                 </div>
               )}
             </div>
@@ -67,7 +67,7 @@ function ChangePassword({ onClose }: { onClose: () => void }) {
     const a = String(fd.get('a')), b = String(fd.get('b'));
     if (a.length < 8) return setErr('Minimal 8 karakter.');
     if (a !== b) return setErr('Kedua kata sandi belum sama.');
-    const { error } = await withLoad(() => supabase().auth.updateUser({ password: a }), 'Menyimpan');
+    const { error } = await withLoad(() => supabase().auth.updateUser({ password: a }), 'Mengganti kata sandi');
     if (error) return setErr(/same|different/i.test(error.message) ? 'Kata sandi baru harus berbeda dari yang lama.' : error.message);
     onClose();
     toast('Kata sandi diganti.');

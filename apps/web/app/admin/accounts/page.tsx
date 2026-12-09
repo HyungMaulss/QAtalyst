@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import { Icon } from '@/components/icons';
-import { copyText, ErrorNote, toast, useLoad, withLoad } from '@/components/ui';
+import { copyText, ErrorNote, Pending, toast, useLoad, withLoad } from '@/components/ui';
 import { createAccount, resetPassword, setActive } from './actions';
 
 type P = { id: string; email: string; full_name: string | null; role: string; active: boolean; created_at: string };
@@ -42,17 +42,17 @@ export default function Accounts() {
   async function reset(u: P) {
     if (armed !== u.id) { setArmed(u.id); setTimeout(() => setArmed((a) => (a === u.id ? null : a)), 4000); return; }
     setArmed(null);
-    const r = await withLoad(() => resetPassword(u.id), 'Mereset');
+    const r = await withLoad(() => resetPassword(u.id), 'Mereset kata sandi', u.email);
     if (r.error) toast(r.error); else setOnce({ email: r.email!, password: r.password!, what: 'Kata sandi direset.' });
   }
   async function toggle(u: P) {
-    const r = await withLoad(() => setActive(u.id, !u.active), u.active ? 'Menonaktifkan' : 'Mengaktifkan');
+    const r = await withLoad(() => setActive(u.id, !u.active), u.active ? 'Menonaktifkan akun' : 'Mengaktifkan akun', u.email);
     if (r.error) { toast(r.error); return; }
     users.reload();
     toast(u.active ? `${u.email} tidak bisa masuk lagi.` : `${u.email} aktif lagi.`, 'Urungkan', () => toggle({ ...u, active: !u.active }));
   }
   async function role(u: P, v: string) {
-    const { error } = await sb.from('profiles').update({ role: v }).eq('id', u.id);
+    const { error } = await withLoad(() => sb.from('profiles').update({ role: v }).eq('id', u.id), 'Mengubah peran', `${u.email} → ${ROLE[v]}`);
     if (error) { toast(`Gagal mengubah peran: ${error.message}`); return; }
     users.reload();
     toast(`${u.email} sekarang ${ROLE[v]}.`, 'Urungkan', () => role({ ...u, role: v }, u.role));
@@ -99,7 +99,7 @@ export default function Accounts() {
       )}
       <ErrorNote error={users.error} retry={users.reload} />
       <div className="table-wrap">
-        {users.loading ? <p className="note" style={{ padding: 16 }} role="status">Memuat akun…</p> : !rows.length ? <p className="note" style={{ padding: 16 }}>{term ? `Tidak ada akun dengan email atau nama “${term}”.` : show === 'off' ? 'Tidak ada akun yang nonaktif.' : 'Belum ada akun.'}</p> : (
+        {users.loading ? <Pending pad text="Memuat akun…" /> : !rows.length ? <p className="note" style={{ padding: 16 }}>{term ? `Tidak ada akun dengan email atau nama “${term}”.` : show === 'off' ? 'Tidak ada akun yang nonaktif.' : 'Belum ada akun.'}</p> : (
           <table className="rtable acct-t">
             <thead><tr><th>Akun</th><th>Peran</th><th>Status</th><th><span className="sr-only">Aksi</span></th></tr></thead>
             <tbody>{rows.map((u) => {

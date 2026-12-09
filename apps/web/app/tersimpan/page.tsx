@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { Bugi } from '@/components/Bugi';
 import { Icon } from '@/components/icons';
-import { ErrorNote, fmtDate, logActivity, toast, useLoad, withLoad } from '@/components/ui';
+import { ErrorNote, fmtDate, logActivity, navBusy, Pending, toast, useLoad, withLoad } from '@/components/ui';
 
 type Row = { id: string; name: string; data: any; created_at: string; updated_at: string };
 const count = (r: Row) => (r.data?.steps ?? []).filter((s: any) => s.locators?.length).length;
@@ -26,26 +26,25 @@ export default function Tersimpan() {
   const rows = q.trim() ? all.filter((r) => r.name.toLowerCase().includes(q.trim().toLowerCase())) : all;
 
   function open(r: Row) {
-    withLoad(() => {
-      localStorage.setItem('qat_draft', JSON.stringify({ name: r.name, src: r.data?.src === 'url' ? 'url' : 'latihan', steps: r.data?.steps ?? [], fmt: r.data?.fmt ?? 'pw', showAct: !!r.data?.showAct, recent: [], secs: 0, savedId: r.id, url: '' }));
-      router.push('/recorder');
-    }, 'Membuka sesi');
+    localStorage.setItem('qat_draft', JSON.stringify({ name: r.name, src: r.data?.src === 'url' ? 'url' : 'latihan', steps: r.data?.steps ?? [], fmt: r.data?.fmt ?? 'pw', showAct: !!r.data?.showAct, recent: [], secs: 0, savedId: r.id, url: '' }));
+    navBusy(localStorage.getItem('qat_run') ? 'Menyiapkan putar ulang' : 'Membuka sesi', r.name);
+    router.push('/recorder');
   }
   async function rename(r: Row, name: string) {
     setEdit(null);
     name = name.trim().slice(0, 120);
     if (!name || name === r.name) return;
-    const { error } = await sb.from('sessions').update({ name }).eq('id', r.id);
+    const { error } = await withLoad(() => sb.from('sessions').update({ name }).eq('id', r.id), 'Mengganti nama', `${r.name} → ${name}`);
     if (error) toast(`Gagal mengganti nama: ${error.message}`); else { list.setData((list.data ?? []).map((x) => (x.id === r.id ? { ...x, name } : x))); toast('Nama diganti.'); }
   }
   // Hapus langsung, dengan Urungkan yang memasukkan baris yang sama kembali.
   async function remove(r: Row) {
-    const { error } = await sb.from('sessions').delete().eq('id', r.id);
+    const { error } = await withLoad(() => sb.from('sessions').delete().eq('id', r.id), 'Menghapus sesi', r.name);
     if (error) { toast(`Gagal menghapus: ${error.message}`); return; }
     list.setData((list.data ?? []).filter((x) => x.id !== r.id));
     logActivity('delete', { session: r.id });
     toast(`"${r.name}" dihapus.`, 'Urungkan', async () => {
-      const { error: e } = await sb.from('sessions').insert({ id: r.id, name: r.name, data: r.data, created_at: r.created_at });
+      const { error: e } = await withLoad(() => sb.from('sessions').insert({ id: r.id, name: r.name, data: r.data, created_at: r.created_at }), 'Mengembalikan sesi', r.name);
       if (e) toast(`Gagal mengembalikan: ${e.message}`); else list.reload();
     });
   }
@@ -54,7 +53,7 @@ export default function Tersimpan() {
     <main className="wrap page" style={{ maxWidth: 920 }}>
       <div className="page-head"><h1>Tersimpan</h1></div>
       <ErrorNote error={list.error} retry={list.reload} />
-      {list.loading ? <p className="note" role="status">Memuat sesi…</p> : all.length === 0 && !list.error ? (
+      {list.loading ? <Pending text="Memuat sesi tersimpan…" /> : all.length === 0 && !list.error ? (
         <div className="empty card"><div className="bugi-s"><Bugi /></div><p>Belum ada sesi. Rekam beberapa langkah di recorder, lalu tekan Simpan supaya muncul di sini.</p><Link className="btn go sm" href="/recorder">Buka recorder</Link></div>
       ) : all.length > 0 && (
         <>
@@ -75,6 +74,7 @@ export default function Tersimpan() {
                   </div>
                   <div className="sv-acts">
                     <button className="btn dark sm" onClick={() => open(r)}>Buka di recorder</button>
+                    <button className="btn soft sm" onClick={() => { localStorage.setItem('qat_run', '1'); open(r); }}>Jalankan</button>
                     <button className="btn ghost sm" onClick={() => setEdit(r.id)}>Ganti nama</button>
                     <button className="ibtn" onClick={() => remove(r)} aria-label={`Hapus ${r.name}`} title="Hapus"><Icon name="trash" size={16} /></button>
                   </div>

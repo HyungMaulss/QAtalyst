@@ -5,11 +5,13 @@ import { useSearchParams } from 'next/navigation';
 import { login } from './actions';
 import { Bugi } from '@/components/Bugi';
 import { Icon } from '@/components/icons';
+import { usePendingLoad } from '@/components/ui';
 
 function Form() {
   const sp = useSearchParams();
   const next = sp.get('next') ?? '/recorder';
   const [st, act, pending] = useActionState(login, null);
+  usePendingLoad(pending, 'Memeriksa akun', 'Setelah berhasil, kamu langsung diarahkan');
   const [draft, setDraft] = useState(0);
   const [show, setShow] = useState(false);
   useEffect(() => {

@@ -221,7 +221,90 @@ export function recorderScript(io) {
   // Di halaman latihan/impor form tidak dikirim (sandbox juga memblokirnya). Di situs sungguhan (io: proxy/ekstensi) form harus jalan, misalnya untuk login.
   if (!io) document.addEventListener('submit', (e) => e.preventDefault(), true);
 
+  // ---------- Putar ulang: parent mengirim { type: 'run', rid, step }, halaman membalas { type: 'ran', rid, ok, msg } ----------
+  const visible = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+  function findAll(l) {
+    switch (l.kind) {
+      case 'testid': return [...all(`[data-testid=${esc(l.value)}]`)];
+      case 'role': return [...all(ROLE_QS)].filter((e) => implicitRole(e) === l.value && (!l.name || accName(e) === l.name));
+      case 'label': return [...all('input,textarea,select')].filter((e) => labelOf(e) === l.value);
+      case 'placeholder': return [...all(`[placeholder=${esc(l.value)}]`)];
+      case 'text': { const same = [...all('body *')].filter((e) => norm(e.innerText) === l.value); return same.filter((e) => !same.some((o) => o !== e && e.contains(o))); }
+      case 'xpath': { const r = document.evaluate(l.value, document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null); return Array.from({ length: r.snapshotLength }, (_, i) => r.snapshotItem(i)); }
+      default: return [...all(l.value)];
+    }
+  }
+  // Locator pilihan dulu, lalu kandidat lain sebagai cadangan; elemen yang terlihat diutamakan.
+  function find(st) {
+    const ls = st.locators || [];
+    for (const l of [ls[st.sel ?? 0], ...ls].filter(Boolean)) {
+      let els = [];
+      try { els = findAll(l); } catch { continue; }
+      const v = els.find(visible);
+      if (v || els[0]) return v || els[0];
+    }
+    return null;
+  }
+  function setVal(el, v) {
+    if (el.isContentEditable) el.textContent = v;
+    else {
+      // Setter bawaan agar framework seperti React melihat perubahannya.
+      const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value');
+      if (d && d.set) d.set.call(el, v); else el.value = v;
+    }
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  const mouse = (el, types) => types.forEach((t) => el.dispatchEvent(new (t.startsWith('pointer') && window.PointerEvent ? PointerEvent : MouseEvent)(t, { bubbles: true, cancelable: true, composed: true, view: window })));
+  function act(el, st) {
+    const v = st.value ?? '';
+    switch (st.type) {
+      case 'click': mouse(el, ['pointerdown', 'mousedown']); el.focus?.(); mouse(el, ['pointerup', 'mouseup']); el.click(); break;
+      case 'hover': mouse(el, ['pointerover', 'mouseover', 'mouseenter', 'mousemove']); break;
+      case 'fill': el.focus?.(); setVal(el, v); break;
+      case 'select': setVal(el, v); break;
+      case 'check': case 'uncheck': if (el.checked !== (st.type === 'check')) el.click(); break;
+      case 'press': {
+        const k = { key: v, code: v, bubbles: true, cancelable: true };
+        const go = el.dispatchEvent(new KeyboardEvent('keydown', k));
+        el.dispatchEvent(new KeyboardEvent('keyup', k));
+        // Enter sintetis tidak mengirim form, jadi kirim sendiri seperti browser.
+        if (go && v === 'Enter' && el.tagName === 'INPUT' && el.form) { if (el.form.requestSubmit) el.form.requestSubmit(); else el.form.submit(); }
+        break;
+      }
+    }
+  }
+  function verify(el, st) {
+    const v = st.value ?? '';
+    if (st.type === 'assertText') return norm(el.innerText).includes(norm(v)) || `Teksnya "${norm(el.innerText).slice(0, 60)}", bukan "${v}"`;
+    if (st.type === 'assertValue') return el.value === v || `Nilainya "${el.value}", bukan "${v}"`;
+    if (st.type === 'assertVisible') return visible(el) || 'Elemen ada tapi tidak terlihat';
+    return true;
+  }
+  async function run(st, rid) {
+    const t0 = Date.now();
+    let why = 'Elemen tidak ditemukan dalam 5 detik';
+    while (Date.now() - t0 < 5000) {
+      const el = find(st);
+      if (el && st.type === 'upload') { post({ type: 'ran', rid, ok: null, msg: 'Unggah file tidak bisa diputar ulang di browser, langkah dilewati' }); return; }
+      if (el && st.type.startsWith('assert')) {
+        const r = verify(el, st);
+        if (r === true) { flash(el); post({ type: 'ran', rid, ok: true }); return; }
+        why = r;
+      } else if (el && el.disabled && ['click', 'fill', 'select', 'check', 'uncheck'].includes(st.type)) why = 'Elemen ditemukan tapi nonaktif';
+      else if (el) {
+        try { el.scrollIntoView({ block: 'center', inline: 'nearest' }); flash(el); act(el, st); post({ type: 'ran', rid, ok: true }); }
+        catch (e) { post({ type: 'ran', rid, ok: false, msg: String(e?.message || e) }); }
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    post({ type: 'ran', rid, ok: false, msg: why });
+  }
+  const flash = (el) => { el.classList.add('__qat-hl'); setTimeout(() => { if (el !== hl) el.classList.remove('__qat-hl'); }, 700); };
+
   const onCmd = (m) => {
+    if (m.type === 'run') { run(m.step, m.rid); return; }
     // Saat berhenti merekam, isian terakhir yang belum di-blur (mis. Alt+Shift+S) dicatat dulu.
     if (m.type === 'mode') { if (mode === 'rec' && m.mode !== 'rec') flush(); mode = m.mode; if (mode !== 'rec' && mode !== 'inspect') clearHl(); }
     if (m.type === 'back') history.back();

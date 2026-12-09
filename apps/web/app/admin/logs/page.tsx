@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
-import { download, ErrorNote, fmtDate, toast, useLoad, withLoad } from '@/components/ui';
+import { download, ErrorNote, fmtDate, Pending, toast, useLoad, withLoad } from '@/components/ui';
 
 type Tab = 'audit' | 'activity';
 const ACTS: Record<string, string> = { INSERT: 'Tambah', UPDATE: 'Ubah', DELETE: 'Hapus', create: 'Buat akun', reset_password: 'Reset kata sandi', login: 'Masuk', logout: 'Keluar', save: 'Simpan sesi', delete: 'Hapus sesi', delete_account: 'Hapus akun' };
@@ -36,7 +36,7 @@ export default function Logs() {
       const { error } = await sb.from('settings').update({ log_retention_days: n }).eq('id', true);
       if (error) { toast(`Gagal menyimpan: ${error.message}`); return; }
       setDays(''); cfg.reload(); toast(`Log disimpan ${n} hari.`);
-    }, 'Menyimpan');
+    }, 'Menyimpan retensi log', `${n} hari`);
   }
 
   function exportCsv() {
@@ -72,7 +72,7 @@ export default function Logs() {
       </div>
       <ErrorNote error={logs.error} retry={logs.reload} />
       <div className="table-wrap">
-        {logs.loading ? <p className="note" style={{ padding: 16 }} role="status">Memuat log…</p> : !rows.length ? <p className="note" style={{ padding: 16 }}>{filtered ? 'Tidak ada log yang cocok dengan filter ini.' : 'Belum ada log.'} Log disimpan {keep} hari.</p> : (
+        {logs.loading ? <Pending pad text="Memuat log…" /> : !rows.length ? <p className="note" style={{ padding: 16 }}>{filtered ? 'Tidak ada log yang cocok dengan filter ini.' : 'Belum ada log.'} Log disimpan {keep} hari.</p> : (
           <table className="rtable logt">
             <thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>{tab === 'audit' ? 'Perubahan' : 'Detail'}</th></tr></thead>
             <tbody>{rows.map((l) => (
