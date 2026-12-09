@@ -5,6 +5,13 @@ import { NextResponse, type NextRequest } from 'next/server';
 const PRIVATE = ['/tersimpan', '/akun', '/admin'];
 
 export async function proxy(req: NextRequest) {
+  // Domain proxy recorder tidak memakai sesi QAtalyst; rewrite di next.config.ts meneruskannya ke /pxh.
+  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
+  if (process.env.PROXY_ORIGIN && host === new URL(process.env.PROXY_ORIGIN).host) return NextResponse.next();
+  // skipTrailingSlashRedirect aktif (untuk proxy), jadi pengalihan "/x/" ke "/x" dilakukan di sini.
+  if (req.nextUrl.pathname.length > 1 && req.nextUrl.pathname.endsWith('/')) {
+    return NextResponse.redirect(new URL(req.nextUrl.pathname.replace(/\/+$/, '') + req.nextUrl.search, req.url), 308);
+  }
   let res = NextResponse.next({ request: req });
   const sb = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     cookies: {

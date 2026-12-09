@@ -207,8 +207,8 @@ export function recorderScript(io) {
     else if (e.key === 'Escape') step('press', el.nodeType === 1 && el !== document.body ? el : document.body, 'Escape');
   }, true);
 
-  // Form tidak boleh benar-benar dikirim (sandbox juga memblokirnya); cukup dicatat lewat klik/Enter.
-  document.addEventListener('submit', (e) => e.preventDefault(), true);
+  // Di halaman latihan/impor form tidak dikirim (sandbox juga memblokirnya). Di situs sungguhan (io: proxy/ekstensi) form harus jalan, misalnya untuk login.
+  if (!io) document.addEventListener('submit', (e) => e.preventDefault(), true);
 
   const onCmd = (m) => {
     if (m.type === 'mode') { mode = m.mode; if (mode !== 'rec' && mode !== 'inspect') clearHl(); }

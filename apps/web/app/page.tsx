@@ -40,13 +40,13 @@ export default function Home() {
               <span className="num" aria-hidden="true">1</span>
               <div>
                 <h3>Pilih halaman yang mau direkam</h3>
-                <p>Halaman latihan Toko Salju langsung bisa dipakai. Situs lain dibuka lewat ekstensi QAtalyst Recorder, dan build statis bisa diimpor sebagai ZIP.</p>
+                <p>Halaman latihan Toko Salju langsung bisa dipakai. Situs lain cukup diketik alamatnya setelah masuk, dan build statis bisa diimpor sebagai ZIP.</p>
               </div>
             </li>
             <li>
               <span className="num" aria-hidden="true">2</span>
               <div>
-                <h3>Tekan Start, lalu pakai situsnya seperti biasa</h3>
+                <h3>Tekan Rekam, lalu pakai situsnya seperti biasa</h3>
                 <p>Setiap klik, isian, dan pilihan dropdown menjadi satu langkah. <kbd>Alt</kbd> + klik pada teks membuat assertion. Tekan Pause untuk bagian yang tidak perlu dicatat.</p>
                 <p className="note">Pintasan: <kbd>Alt</kbd><kbd>Shift</kbd><kbd>R</kbd> mulai, <kbd>P</kbd> jeda, <kbd>S</kbd> selesai.</p>
               </div>
@@ -72,6 +72,7 @@ export default function Home() {
             <thead><tr><th scope="col"><span className="sr-only">Fitur</span></th><th scope="col">Tanpa akun</th><th scope="col">Dengan akun</th></tr></thead>
             <tbody>
               <tr><th scope="row">Rekam, salin, dan ekspor locator</th><td>Bisa</td><td>Bisa</td></tr>
+              <tr><th scope="row">Rekam situsmu sendiri lewat URL</th><td>Tidak, hanya halaman latihan dan impor proyek</td><td>Bisa, langsung di recorder</td></tr>
               <tr><th scope="row">Rekaman disimpan di</th><td>Browser ini, hanya draf terakhir</td><td>Akunmu, di menu Tersimpan</td></tr>
               <tr><th scope="row">Dibuka dari perangkat lain</th><td>Tidak</td><td>Bisa</td></tr>
             </tbody>

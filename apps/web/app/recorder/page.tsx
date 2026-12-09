@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { unzipSync, strFromU8 } from 'fflate';
 import { withRecorder, formatLocator, stepLocator, actionLine, LOCATOR_FORMATS, locatorList, pageObject, locatorsJson, locatorsCsv } from '@qatalyst/core';
@@ -73,6 +74,9 @@ export default function RecorderPage() {
   const port = useRef<any>(null);
   const [ext, setExt] = useState<'cek' | 'ada' | 'tidak'>('cek');
   const [tabOpen, setTabOpen] = useState(false);
+  // Proxy recorder: 'ok' = situs dibuka di kotak ini; 'off' = belum diaktifkan admin (pakai ekstensi).
+  const [px, setPx] = useState<'cek' | 'ok' | 'off' | 'login' | 'inactive'>('cek');
+  const [pxSrc, setPxSrc] = useState('');
   const undo = useRef<Step[][]>([]);
   const frame = useRef<HTMLIFrameElement>(null);
   const pendingGo = useRef<string | null>('/login');
@@ -90,6 +94,7 @@ export default function RecorderPage() {
       const saved = { ...DEF, ...JSON.parse(localStorage.getItem('qat_draft') ?? '{}') };
       if (saved.src === 'impor') saved.src = 'latihan'; // file ZIP tidak disimpan di browser
       setD(saved);
+      if (saved.src === 'url') { setAddr(saved.url); pendingGo.current = null; }
       setStatus(saved.steps.length ? 'done' : 'siap');
     } catch { /* draf rusak: mulai baru */ }
     setLoaded(true);
@@ -128,7 +133,7 @@ export default function RecorderPage() {
     const handle = (m: any) => {
       if (m.type === 'ready') {
         post({ type: 'mode', mode: modeOf(statusRef.current) });
-        if (pendingGo.current) { post({ type: 'go', path: pendingGo.current }); pendingGo.current = null; }
+        if (pendingGo.current && dRef.current.src === 'latihan') { post({ type: 'go', path: pendingGo.current }); pendingGo.current = null; }
       } else if (m.type === 'step' && statusRef.current === 'rec') {
         setSteps((s) => [...s, { id: uid(), ...m.step }]);
         requestAnimationFrame(() => listEnd.current?.scrollIntoView({ block: 'nearest' }));
@@ -139,11 +144,11 @@ export default function RecorderPage() {
       } else if (m.type === 'closed') {
         setTabOpen(false); setHover('');
         setStatus((s) => (s === 'rec' ? 'pause' : s));
-        toast('Tab rekaman tertutup. Tekan Buka untuk membukanya lagi.');
+        toast('Tab rekaman tertutup. Tekan Enter di kolom alamat untuk membukanya lagi.');
       } else if (m.type === 'error') {
         toast(String(m.text));
       } else if (m.type === 'nav') {
-        if (dRef.current.src === 'url') setAddr(String(m.path));
+        if (dRef.current.src === 'url') { setAddr(String(m.path)); patch({ url: String(m.path) }); }
         else if (dRef.current.src === 'latihan') { setPath(m.path); setAddr(PRACTICE + (m.path === '/' ? '/login' : m.path)); }
         else if (imp.current) setAddr(`proyek/${imp.current.path}${m.path !== '/' ? '#' + m.path : ''}`);
       } else if (m.type === 'open') {
@@ -180,11 +185,31 @@ export default function RecorderPage() {
       if (port.current !== p) { setExt('tidak'); res(false); return; }
       port.current = null; setTabOpen(false); setHover('');
       setStatus((s) => (s === 'rec' ? 'pause' : s));
-      if (dRef.current.src === 'url') toast('Sambungan ke ekstensi terputus. Tekan Buka untuk melanjutkan.');
+      if (dRef.current.src === 'url') toast('Sambungan ke ekstensi terputus. Tekan Enter di kolom alamat untuk melanjutkan.');
     });
     p.postMessage({ type: 'hello' });
   }), []);
-  useEffect(() => { if (loaded && d.src === 'url') connectExt(); }, [loaded, d.src, connectExt]);
+  useEffect(() => { if (loaded && d.src === 'url' && px === 'off') connectExt(); }, [loaded, d.src, px, connectExt]);
+
+  // ---------- proxy (sumber URL tanpa ekstensi) ----------
+  const getPx = useCallback(async () => {
+    const r = await fetch('/api/px', { cache: 'no-store' }).catch(() => null);
+    if (r?.ok) { setPx('ok'); return (await r.json()) as { origin: string; token: string }; }
+    setPx(r?.status === 401 ? 'login' : r?.status === 403 ? 'inactive' : 'off');
+    return null;
+  }, []);
+  const openUrl = useCallback(async (url: string) => {
+    const t = await getPx();
+    if (!t) return false;
+    setPxSrc(`${t.origin}/__qat/start?t=${encodeURIComponent(t.token)}&u=${encodeURIComponent(url)}`);
+    setFrameKey((k) => k + 1);
+    return true;
+  }, [getPx]);
+  // Kembali ke recorder dengan sumber URL: buka lagi situs terakhir.
+  useEffect(() => {
+    if (!loaded || d.src !== 'url' || px !== 'cek') return;
+    if (dRef.current.url) openUrl(dRef.current.url); else getPx();
+  }, [loaded, d.src, px, openUrl, getPx]);
   // Pesan berkala menjaga service worker ekstensi tetap hidup selama halaman ini terbuka.
   useEffect(() => {
     if (ext !== 'ada') return;
@@ -206,7 +231,7 @@ export default function RecorderPage() {
     patch({ src });
     setHover('');
     if (src === 'latihan') { setAddr(PRACTICE + path); pendingGo.current = path; setFrameKey((k) => k + 1); }
-    if (src === 'url') setAddr(d.url);
+    if (src === 'url') { setAddr(d.url); pendingGo.current = null; if (d.url && px === 'ok') openUrl(d.url); }
     if (src === 'impor') setAddr(imp.current ? 'proyek/' + imp.current.path : '');
   };
   function openAddr(e: React.FormEvent) {
@@ -224,9 +249,14 @@ export default function RecorderPage() {
       return;
     }
     const url = /^https?:\/\//.test(v) ? v : 'https://' + v;
-    if (status === 'rec') setStatus('pause');
     patch({ url, src: 'url' });
     setAddr(url);
+    pendingGo.current = null;
+    if (px !== 'off') {
+      openUrl(url).then((ok) => { if (ok && statusRef.current === 'rec') addGoto(url); });
+      return;
+    }
+    if (status === 'rec') setStatus('pause');
     connectExt().then((ok) => {
       if (!ok) return;
       port.current.postMessage({ type: 'open', url });
@@ -238,6 +268,7 @@ export default function RecorderPage() {
     else post({ type: 'back' });
   }
   function reload() {
+    if (d.src === 'url') { if (addr) openUrl(addr); return; }
     if (d.src === 'latihan') pendingGo.current = path;
     setFrameKey((k) => k + 1);
   }
@@ -265,14 +296,18 @@ export default function RecorderPage() {
       imp.current = { files, base, name: f.name, path: idx.slice(base.length), hist: [] };
       patch({ src: 'impor' });
       loadImport(idx.slice(base.length), false);
-      toast('Proyek dimuat. Tekan Start untuk merekam.');
+      toast('Proyek dimuat. Tekan Rekam untuk mulai.');
     }, 'Mengimpor');
   }
 
   // ---------- kontrol (REC-03..05) ----------
   function start() {
-    if (d.src === 'url' && !port.current) { toast('Merekam situs lain butuh ekstensi QAtalyst Recorder. Pakai halaman latihan atau impor proyek.'); return; }
-    if (d.src === 'url' && !tabOpen) { toast('Ketik alamat situs, lalu tekan Buka.'); return; }
+    if (d.src === 'url' && !pxSrc) {
+      if (px === 'login') { toast('Masuk dulu untuk merekam situs lain.'); return; }
+      if (px !== 'off') { toast('Ketik alamat situs, lalu tekan Enter.'); return; }
+      if (!port.current) { toast('Proxy belum diaktifkan dan ekstensi tidak terpasang. Pakai halaman latihan atau impor proyek.'); return; }
+      if (!tabOpen) { toast('Ketik alamat situs, lalu tekan Enter.'); return; }
+    }
     if (d.src === 'impor' && !imp.current) { toast('Impor proyek dulu.'); return; }
     if (status !== 'pause') addGoto(curAddr());
     setStatus('rec');
@@ -284,7 +319,7 @@ export default function RecorderPage() {
     setStatus('done'); setHover('');
     const n = d.steps.filter((s) => s.locators.length).length;
     toast(`Selesai. ${n} locator siap disalin.`);
-    bugiSay(n ? 'Selesai. Salin satu-satu atau semua sekaligus.' : 'Belum ada langkah. Tekan Start lagi kalau mau lanjut.');
+    bugiSay(n ? 'Selesai. Salin satu-satu atau semua sekaligus.' : 'Belum ada langkah. Tekan Rekam lagi kalau mau lanjut.');
   }
   // REC-10: Alt+Shift+R/P/S. Saat fokus di iframe, recorder meneruskannya lewat pesan 'key'.
   keyRef.current = (k) => {
@@ -374,7 +409,8 @@ export default function RecorderPage() {
   }, [ex]);
   const editStep = (id: string, p: Partial<Step>) => setD((x) => ({ ...x, steps: x.steps.map((y) => (y.id === id ? { ...y, ...p } : y)) }));
 
-  const hoverText = hover && status === 'rec' ? hover : status === 'rec' ? 'Arahkan kursor ke elemen. Alt + klik untuk assertion.' : status === 'pause' ? 'Dijeda. Halaman tetap bisa dipakai, aksi tidak dicatat.' : 'Tekan Start (Alt+Shift+R), lalu klik di halaman.';
+  const live = status === 'rec' || status === 'pause';
+  const hoverText = status === 'pause' ? 'Dijeda. Aksi tidak dicatat.' : hover || 'Arahkan kursor ke elemen. Alt + klik untuk assertion.';
   const frameDoc = d.src === 'latihan' ? practice : d.src === 'impor' && imp.current ? doc : '';
   let n = 0;
 
@@ -390,45 +426,54 @@ export default function RecorderPage() {
       </div>
       <div className="rgrid">
         <div>
-        <section className="browser" aria-label="Browser rekaman">
+        <section className={`browser${status === 'rec' ? ' rec' : ''}`} aria-label="Browser rekaman">
           <div className="bbar">
-            <button className="ibtn" onClick={back} aria-label="Kembali" disabled={d.src === 'url'}><Icon name="back" /></button>
-            <button className="ibtn" onClick={reload} aria-label="Muat ulang" disabled={d.src === 'url'}><Icon name="reload" /></button>
+            <button className="nb" onClick={back} aria-label="Kembali" title="Kembali" disabled={d.src === 'url' && !pxSrc}><Icon name="back" size={18} /></button>
+            <button className="nb" onClick={reload} aria-label="Muat ulang" title="Muat ulang" disabled={d.src === 'url' && !pxSrc}><Icon name="reload" size={18} /></button>
             <form className="addr" onSubmit={openAddr}>
-              <input value={addr} onChange={(e) => setAddr(e.target.value)} list="recent" spellCheck={false} autoComplete="off" aria-label="Alamat halaman" placeholder="https://staging.situsmu.com" />
+              <Icon name={d.src === 'url' ? 'globe' : d.src === 'impor' ? 'file' : 'lock'} size={15} />
+              <input value={addr} onChange={(e) => setAddr(e.target.value)} list="recent" spellCheck={false} autoComplete="off" aria-label="Alamat halaman, tekan Enter untuk membuka" placeholder="Ketik alamat lalu Enter" />
               <datalist id="recent">{d.recent.map((r) => <option key={r} value={r} />)}</datalist>
-              <button className="btn go sm">Buka</button>
+              <button className="sr-only">Buka</button>
             </form>
-          </div>
-          <div className="ctl">
-            <button className="btn go sm" onClick={start} disabled={status === 'rec'} title="Alt+Shift+R" aria-keyshortcuts="Alt+Shift+R"><Icon name="play" size={16} />{status === 'pause' ? 'Lanjut' : 'Start'}</button>
-            <button className="btn ghost sm" onClick={pause} disabled={status !== 'rec'} title="Alt+Shift+P" aria-keyshortcuts="Alt+Shift+P"><Icon name="pause" size={16} />Pause</button>
-            <button className="btn ghost sm" onClick={stop} disabled={status !== 'rec' && status !== 'pause'} title="Alt+Shift+S" aria-keyshortcuts="Alt+Shift+S"><Icon name="stop" size={16} />Stop</button>
-            <div className="stat">
-              <span className={`status ${status === 'siap' ? '' : status}`}><i aria-hidden="true" />{STATUS[status]}</span>
-              <span aria-label="Durasi rekaman">{mmss(d.secs)}</span>
-              <span>{rows.length} locator</span>
+            <div className="recbox" role="group" aria-label="Kontrol rekaman">
+              {live ? <>
+                <span className={`rtime ${status}`}><i aria-hidden="true" /><span className="sr-only">{STATUS[status]}, </span>{mmss(d.secs)}</span>
+                {status === 'rec'
+                  ? <button className="nb" onClick={pause} aria-label="Jeda" title="Jeda (Alt+Shift+P)" aria-keyshortcuts="Alt+Shift+P"><Icon name="pause" size={16} /></button>
+                  : <button className="nb" onClick={start} aria-label="Lanjut merekam" title="Lanjut (Alt+Shift+R)" aria-keyshortcuts="Alt+Shift+R"><Icon name="play" size={16} /></button>}
+                <button className="nb" onClick={stop} aria-label="Selesai merekam" title="Selesai (Alt+Shift+S)" aria-keyshortcuts="Alt+Shift+S"><Icon name="stop" size={15} /></button>
+              </> : <button className="btn go sm rec-btn" onClick={start} title="Mulai merekam (Alt+Shift+R)" aria-keyshortcuts="Alt+Shift+R"><Icon name="rec" size={14} />Rekam</button>}
             </div>
           </div>
-          <div className="hoverbar" aria-live="off">{hoverText}</div>
           <div className="view-area">
-            {d.src === 'url' ? (
+            {d.src === 'url' && pxSrc ? (
+              // Domain proxy berbeda dari domain QAtalyst, jadi allow-same-origin aman: situs tetap tidak bisa membaca sesi QAtalyst.
+              <iframe key={`url-${frameKey}`} ref={frame} title="Situs yang direkam" src={pxSrc} sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-modals allow-downloads" />
+            ) : d.src === 'url' ? (
               <div className="center"><div className="box">
                 <div className="bugi-s"><Bugi /></div>
-                {ext === 'ada' ? (tabOpen ? <>
+                {px === 'login' ? <>
+                  <h2>Masuk untuk merekam situs lain</h2>
+                  <p className="note">Situs dibuka lewat server QAtalyst, jadi fitur ini khusus akun terdaftar. Halaman latihan tetap bisa dipakai tanpa akun.</p>
+                  <div className="row" style={{ justifyContent: 'center' }}>
+                    <Link className="btn dark sm" href="/login?next=/recorder">Masuk</Link>
+                    <button className="btn soft sm" onClick={() => setSrc('latihan')}>Pakai halaman latihan</button>
+                  </div>
+                </> : px === 'inactive' ? <>
+                  <h2>Akunmu sedang nonaktif</h2>
+                  <p className="note">Hubungi admin untuk mengaktifkannya lagi.</p>
+                </> : px === 'off' && ext === 'ada' && tabOpen ? <>
                   <h2>Situs terbuka di tab baru</h2>
-                  <p className="note">Tekan Start di sini, lalu klik dan isi form di tab itu. Langkah muncul di panel kanan. Domain baru perlu izin sekali di tab tersebut.</p>
+                  <p className="note">Tekan Rekam, lalu pakai situs di tab itu. Langkahnya muncul di panel kanan.</p>
+                </> : px === 'off' && ext !== 'ada' && d.url ? <>
+                  <h2>Rekam situs lain belum aktif</h2>
+                  <p className="note">Admin perlu mengaktifkan proxy recorder (lihat README). Sementara itu, pakai halaman latihan atau impor proyek.</p>
+                  <button className="btn soft sm" onClick={() => setSrc('latihan')}>Pakai halaman latihan</button>
                 </> : <>
                   <h2>Ketik alamat situs</h2>
-                  <p className="note">Ekstensi siap. Tekan Buka untuk membuka situs di tab baru, misalnya https://staging.tokoanda.com/login</p>
-                </>) : <>
-                  <h2>{d.url ? 'Butuh ekstensi QAtalyst Recorder' : 'Ketik alamat situs'}</h2>
-                  <p className="note">{d.url ? `Browser tidak mengizinkan halaman ini membaca ${d.url}. Pasang ekstensi QAtalyst Recorder di Chrome atau Edge, lalu muat ulang halaman ini.` : 'Contoh: https://staging.tokoanda.com/login'}</p>
+                  <p className="note">Misalnya staging.tokoanda.com/login, lalu tekan Enter. Situsnya terbuka di kotak ini dan bisa langsung direkam, termasuk login.</p>
                 </>}
-                {ext !== 'ada' && d.url && <div className="row" style={{ justifyContent: 'center' }}>
-                  <button className="btn dark sm" disabled><Icon name="puzzle" size={16} />Pasang ekstensi (segera)</button>
-                  <button className="btn soft sm" onClick={() => setSrc('latihan')}>Pakai halaman latihan</button>
-                </div>}
               </div></div>
             ) : d.src === 'impor' && !imp.current ? (
               <div className="center">
@@ -443,15 +488,16 @@ export default function RecorderPage() {
               // NFR-04: halaman berjalan di origin terpisah (sandbox tanpa allow-same-origin), hanya bicara lewat postMessage.
               <iframe key={`${d.src}-${frameKey}`} ref={frame} title="Halaman yang direkam" sandbox="allow-scripts allow-forms" srcDoc={frameDoc} />
             ) : <div className="center"><p className="note">Memuat halaman latihan…</p></div>}
+            {live && <div className="sbar" aria-hidden="true">{hoverText}</div>}
           </div>
         </section>
-        <Buddy first="Pilih sumber, tekan Start, lalu klik di halaman." />
+        <Buddy first="Pilih sumber, tekan Rekam, lalu klik di halaman." />
         </div>
 
         <section className="panel" aria-label="Locator">
           <div className="ph">
             <div className="ph-top">
-              <h2>Locator</h2>
+              <h2>Locator{rows.length > 0 && <span className="cnt">{rows.length}</span>}</h2>
               <select value={d.fmt} onChange={(e) => patch({ fmt: e.target.value })} aria-label="Format locator">
                 {Object.entries(LOCATOR_FORMATS).map(([k, v]) => <option key={k} value={k}>{v as string}</option>)}
               </select>
@@ -502,7 +548,7 @@ export default function RecorderPage() {
                 })}
               </ol>
             ) : (
-              <div className="empty"><div className="bugi-s"><Bugi /></div><p>Belum ada locator. Tekan Start, lalu klik di halaman.</p></div>
+              <div className="empty"><div className="bugi-s"><Bugi /></div><p>Belum ada locator. Tekan Rekam, lalu klik di halaman.</p></div>
             )}
             <div ref={listEnd} />
           </div>

@@ -1,16 +1,16 @@
 # QAtalyst
 
-Website untuk QA: buka situs, tekan Start, klik seperti biasa, lalu salin locator setiap elemen dalam format Playwright, Cypress, Selenium (Java/Python), CSS, atau XPath. Tamu bisa merekam dan menyalin; akun dipakai untuk menyimpan sesi.
+Website untuk QA: buka situs, tekan Rekam, klik seperti biasa, lalu salin locator setiap elemen dalam format Playwright, Cypress, Selenium (Java/Python), CSS, atau XPath. Tamu bisa merekam dan menyalin; akun dipakai untuk menyimpan sesi.
 
 ```
 apps/web        Next.js (Vercel): landing, recorder, akun, Tersimpan, admin.
 apps/web/public/latihan   Halaman latihan "Toko Salju" yang direkam di recorder.
-apps/extension  Ekstensi Chrome/Edge (Manifest V3) untuk merekam situs lewat URL.
+apps/extension  Ekstensi Chrome/Edge (Manifest V3), cadangan bila proxy recorder belum diaktifkan.
 packages/core   Mesin recorder (disuntikkan ke halaman), format locator, generator script.
 supabase/       Skema Postgres + Row Level Security.
 ```
 
-Halaman yang direkam (halaman latihan atau ZIP impor) berjalan di iframe `sandbox` tanpa `allow-same-origin`, jadi tidak bisa membaca cookie atau data QAtalyst. Recorder di dalamnya hanya mengirim langkah lewat `postMessage`. File ZIP dibaca di browser dan tidak diunggah. Situs lain direkam lewat ekstensi: ekstensi membuka situs di tab baru, dan recorder yang sama mengirim langkah ke QAtalyst. Hanya domain QAtalyst yang terdaftar di build yang boleh memberi perintah ke ekstensi (`externally_connectable`), dan izin baca diminta per domain yang direkam.
+Halaman yang direkam (halaman latihan atau ZIP impor) berjalan di iframe `sandbox` tanpa `allow-same-origin`, jadi tidak bisa membaca cookie atau data QAtalyst. Recorder di dalamnya hanya mengirim langkah lewat `postMessage`. File ZIP dibaca di browser dan tidak diunggah. Situs lain dibuka lewat proxy recorder (bagian 3) di dalam kotak browser recorder, tanpa ekstensi. Proxy memakai domain terpisah, jadi skrip situs yang direkam tidak bisa membaca sesi QAtalyst. Kalau proxy belum diaktifkan, situs lain direkam lewat ekstensi (bagian 4): ekstensi membuka situs di tab baru, dan recorder yang sama mengirim langkah ke QAtalyst. Hanya domain QAtalyst yang terdaftar di build yang boleh memberi perintah ke ekstensi (`externally_connectable`), dan izin baca diminta per domain yang direkam.
 
 ## 1. Supabase
 
@@ -32,7 +32,19 @@ npm run dev                                     # http://localhost:3000
 
 Deploy ke Vercel: Root Directory `apps/web`, environment variable sama dengan `.env.example`. Variabel `NEXT_PUBLIC_*` dibaca saat build, jadi redeploy setelah mengubahnya. `SUPABASE_SERVICE_ROLE_KEY` hanya di server, jangan diberi prefix `NEXT_PUBLIC_`.
 
-## 3. Ekstensi Chrome
+## 3. Proxy recorder (rekam situs lain tanpa ekstensi)
+
+Saat pengguna mengetik alamat di recorder, situs itu dimuat lewat server QAtalyst di domain terpisah, lalu recorder disisipkan. Login, cookie, redirect, `fetch`, dan navigasi SPA tetap jalan. Hanya akun yang sudah masuk yang bisa memakainya.
+
+1. Tambahkan domain kedua ke project Vercel yang sama, misalnya `px.domainmu.com` (**Settings > Domains**). Pakai subdomain dari domain web app, misalnya web app di `qa.domainmu.com` dan proxy di `px.domainmu.com`, supaya cookie login situs yang direkam tetap jalan di Safari dan Firefox.
+2. Isi environment variable `PROXY_ORIGIN=https://px.domainmu.com`, lalu redeploy (dibaca saat build).
+3. Opsional: `PROXY_SECRET` (string acak panjang). Kalau kosong, kunci diturunkan dari `SUPABASE_SERVICE_ROLE_KEY`.
+
+Proxy menolak alamat lokal dan jaringan internal (`localhost`, `10.x`, `192.168.x`, metadata cloud). Saat self-host di jaringan kantor, host internal tertentu bisa diizinkan lewat `PROXY_ALLOW_PRIVATE=staging.kantor.local,10.0.0.5`.
+
+Batasan: WebSocket tidak diteruskan, login lewat popup (mis. "Masuk dengan Google") dibuka di kotak yang sama dan bisa gagal, dan halaman di atas 8 MB ditolak. Untuk situs seperti itu, pakai ekstensi.
+
+## 4. Ekstensi Chrome
 
 ```
 node apps/extension/build.mjs https://qatalyst-anda.vercel.app   # domain web app produksi (https)
@@ -41,7 +53,7 @@ node apps/extension/build.mjs                                     # development:
 
 Hasilnya di `apps/extension/dist`. Pasang manual: `chrome://extensions` (atau `edge://extensions`) > aktifkan *Developer mode* > *Load unpacked* > pilih folder `dist`. ID ekstensi tetap `hdlbpapabndbijgmdhpaldecafkhfofm`. Kalau nanti terbit di Chrome Web Store (biaya daftar sekali US$5), isi `NEXT_PUBLIC_EXTENSION_ID` di web app dengan ID dari Web Store.
 
-## 4. GitHub Actions
+## 5. GitHub Actions
 
 `.github/workflows/maintenance.yml` butuh secret repo:
 
