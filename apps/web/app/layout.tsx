@@ -32,6 +32,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="id" className={`${jakarta.variable} ${mono.variable}`}>
       <body>
+        {/* Dua bentuk tipis di belakang semua halaman aplikasi; beranda punya bentuknya sendiri. */}
+        <div className="bg-shapes" aria-hidden="true"><i /><i /></div>
         <div id="app">
           <TopNav user={user} menus={menus.filter((m) => m.roles.includes(role))} />
           {children}

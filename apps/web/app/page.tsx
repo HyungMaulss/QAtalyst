@@ -23,15 +23,16 @@ function LoadShape({ stages }: { stages: { duration: number; target: number }[] 
   const T = totalDuration(stages) || 1, V = 50;
   let t = 0;
   const pts = ['0,40', ...stages.map((s) => { t += s.duration; return `${((t / T) * 120).toFixed(1)},${(40 - (s.target / V) * 36).toFixed(1)}`; })];
-  return <svg className="ls" viewBox="0 0 120 42" aria-hidden="true" preserveAspectRatio="none"><path d="M0 40.5H120" className="ls-base" /><polyline points={pts.join(' ')} /></svg>;
+  return <svg className="ls" viewBox="0 0 120 42" aria-hidden="true" preserveAspectRatio="none"><path d="M0 40.5H120" className="ls-base" /><polyline points={pts.join(' ')} pathLength={1} /></svg>;
 }
 
 // Motif latar diambil dari recorder: kotak sorot bergaris putus (elemen yang sedang ditunjuk) dan siku bidik. Gumpal daun = warna merek.
-function Shapes({ kind }: { kind: string }) {
+function Shapes({ kind, show }: { kind: string; show: ('blob' | 'box' | 'ring' | 'aim')[] }) {
   return (
     <div className={`lp-shapes s-${kind}`} aria-hidden="true">
-      <i className="sh-blob" /><i className="sh-box" /><i className="sh-ring" />
-      <svg className="sh-aim" viewBox="0 0 40 40"><path d="M2 12V2h10M28 2h10v10M38 28v10H28M12 38H2V28" /></svg>
+      {show.map((k) => (k === 'aim'
+        ? <svg key={k} className="sh-aim" viewBox="0 0 40 40"><path d="M2 12V2h10M28 2h10v10M38 28v10H28M12 38H2V28" /></svg>
+        : <i key={k} className={`sh-${k}`} />))}
     </div>
   );
 }
@@ -103,7 +104,7 @@ export default function Home() {
   return (
     <main className="lp">
       <section className="lp-hero">
-        <Shapes kind="hero" />
+        <Shapes kind="hero" show={['blob', 'box']} />
         <div className="wrap">
           <div className="lp-hero-copy">
             <h1>Klik elemennya, salin locator-nya.</h1>
@@ -119,7 +120,7 @@ export default function Home() {
       </section>
 
       <section className="lp-ladder" aria-labelledby="urutan-t">
-        <Shapes kind="ladder" />
+        <Shapes kind="ladder" show={['box']} />
         <div className="wrap">
           <div className="lp-ladder-intro">
             <h2 id="urutan-t">Kenapa yang keluar getByTestId, bukan XPath panjang</h2>
@@ -139,7 +140,7 @@ export default function Home() {
       </section>
 
       <section className="lp-try" id="coba" aria-labelledby="coba-t">
-        <Shapes kind="try" />
+        <Shapes kind="try" show={['aim']} />
         <div className="wrap">
           <div className="lp-try-copy">
             <h2 id="coba-t">Coba di form kecil ini</h2>
@@ -171,7 +172,7 @@ export default function Home() {
       </section>
 
       <section className="lp-load" aria-labelledby="beban-t">
-        <Shapes kind="load" />
+        <Shapes kind="load" show={['ring']} />
         <div className="wrap">
           <div className="lp-load-copy">
             <h2 id="beban-t">Load test tanpa menulis skrip k6 dari nol</h2>
@@ -219,7 +220,7 @@ export default function Home() {
       </section>
 
       <footer className="lp-end">
-        <Shapes kind="end" />
+        <Shapes kind="end" show={['blob']} />
         <div className="wrap">
           <div className="lp-end-bugi"><Bugi /></div>
           <div className="lp-end-main">

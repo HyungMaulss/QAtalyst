@@ -440,3 +440,45 @@ tbody tr:hover { background: color-mix(in srgb, var(--leaf) 22%, transparent); }
 .lt-reqs > li:hover { border-color: var(--edge); }
 input, select, textarea { transition: border-color .15s, box-shadow .15s; }
 input:hover:not(:focus):not(:disabled), select:hover:not(:focus):not(:disabled), textarea:hover:not(:focus):not(:disabled) { border-color: var(--forest); }
+
+/* Latar semua halaman aplikasi: satu gumpal daun di kanan bawah dan satu kotak sorot di kiri atas. Beranda memakai bentuknya sendiri. */
+.bg-shapes { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.bg-shapes i { position: absolute; display: block; animation: fade 1s ease-out backwards; }
+.bg-shapes i:first-child { right: -160px; bottom: -180px; width: 460px; aspect-ratio: 1; background: var(--leaf); opacity: .35; border-radius: 62% 38% 55% 45% / 48% 60% 40% 52%; }
+.bg-shapes i:last-child { left: -40px; top: 120px; width: 150px; height: 92px; border: 2px dashed var(--orange); border-radius: 14px; opacity: .3; rotate: -8deg; }
+body:has(.lp) .bg-shapes { display: none; }
+@media (max-width: 640px) { .bg-shapes i:first-child { width: 280px; right: -120px; bottom: -120px; } .bg-shapes i:last-child { display: none; } }
+
+/* Hover dan animasi tambahan: semuanya dipicu pengguna atau sekali saat muncul. */
+@keyframes shake { 20%, 60% { translate: -4px 0; } 40%, 80% { translate: 4px 0; } }
+@keyframes press { 50% { scale: .92; } }
+.brand svg { transition: rotate .3s cubic-bezier(.3, 1.6, .5, 1); }
+.brand:hover svg { rotate: -10deg; }
+.nav a { transition: background .15s, color .15s, translate .15s; }
+.nav a:not([aria-current='page']):hover { translate: 0 -1px; }
+.btn:active, .seg button:active, .ibtn:active, .copy:active { scale: .97; }
+.seg button { transition: background .2s, color .2s, scale .1s; }
+.ibtn svg { transition: scale .15s, rotate .3s; }
+.ibtn:not(:disabled):hover svg { scale: 1.12; }
+.nb svg { transition: rotate .4s, translate .15s; }
+.nb[aria-label='Muat ulang']:not(:disabled):hover svg { rotate: 180deg; }
+.nb[aria-label*='Kembali']:not(:disabled):hover svg { translate: -2px 0; }
+.copy.done { animation: press .25s ease-out; }
+.av { transition: scale .15s; }
+.um > .btn:hover .av { scale: 1.1; }
+.notice, .toast.on { animation: pop .25s cubic-bezier(.2, .7, .3, 1) backwards; }
+.field-err:not(:empty) { animation: shake .35s ease-out; }
+.it:hover .it-n { background: var(--forest); color: var(--mint); }
+.it-n { transition: background .15s, color .15s; }
+.tab { animation: pop .2s ease-out backwards; transform-origin: bottom; }
+.dl-menu, .run-ask .box { animation: pop .18s ease-out; }
+.empty .bugi-s { transition: translate .3s cubic-bezier(.3, 1.6, .5, 1); }
+.empty:hover .bugi-s { translate: 0 -6px; }
+.empty:hover svg.bugi .b-arm { animation: wave .7s ease-in-out 2; }
+.login-card { transition: box-shadow .25s; }
+.login-card:focus-within { box-shadow: 0 16px 40px color-mix(in srgb, var(--forest) 14%, transparent); }
+.lt-run code, .lt-code { transition: box-shadow .2s; }
+.lt-code:hover { box-shadow: 0 0 0 3px var(--leaf); }
+.lt-th li { animation: rise .3s ease-out backwards; }
+.lt-th li:nth-child(2) { animation-delay: .06s; }
+.lt-th li:nth-child(n+3) { animation-delay: .12s; }

@@ -126,12 +126,12 @@
 .lp-load-list small { display: block; font-size: 14px; margin-top: 2px; }
 /* Garis VU: oranye karena ini satu-satunya grafik di beranda dan sama dengan warna batang progres recorder. */
 .ls { width: 112px; height: 42px; overflow: visible; }
-.ls polyline { fill: none; stroke: var(--forest); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.ls polyline { fill: none; stroke: var(--forest); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; transition: stroke .2s; }
 .ls-base { stroke: var(--line); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .lp-load-list li:hover .ls polyline { stroke: var(--orange); }
 
 /* ---------- Bentuk latar ----------
-   Kotak putus-putus oranye = sorotan elemen di recorder, siku = penanda bidik, gumpal = daun merek.
+   Kotak putus-putus oranye = sorotan elemen di recorder, siku = penanda bidik, gumpal = daun merek. Paling banyak dua per bagian.
    Diam di tempat (tanpa gerak berulang); hanya muncul sekali saat bagian pertama kali terlihat. */
 .lp > section, .lp-end { position: relative; isolation: isolate; }
 .lp-shapes { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
@@ -142,24 +142,10 @@
 .sh-aim { width: 46px; height: 46px; fill: none; stroke: var(--forest); stroke-width: 3; stroke-linecap: round; opacity: .3; }
 .s-hero .sh-blob { right: -90px; top: -70px; width: 560px; }
 .s-hero .sh-box { left: -50px; bottom: -30px; }
-.s-hero .sh-ring { left: 34%; top: -150px; }
-.s-hero .sh-aim { left: 41%; bottom: 72px; }
-.s-ladder .sh-blob { left: -220px; bottom: -160px; opacity: .3; }
 .s-ladder .sh-box { right: 4%; top: 56px; rotate: 6deg; width: 140px; height: 84px; }
-.s-ladder .sh-ring { right: -230px; bottom: 6%; width: 340px; }
-.s-ladder .sh-aim { left: 30%; top: 40px; }
-.s-try .sh-blob { left: -180px; top: -200px; background: var(--mint); opacity: .35; }
-.s-try .sh-box { right: 5%; bottom: 48px; rotate: -5deg; opacity: .7; }
-.s-try .sh-ring { right: 18%; top: -120px; opacity: .14; }
 .s-try .sh-aim { right: 8%; top: 64px; opacity: .4; }
-.s-load .sh-blob { right: -160px; top: 30%; background: var(--mint); opacity: .8; }
-.s-load .sh-box { left: 44%; bottom: 36px; rotate: 4deg; }
 .s-load .sh-ring { left: -110px; top: -100px; border-color: var(--forest); }
-.s-load .sh-aim { right: 6%; top: 44px; }
 .s-end .sh-blob { right: -140px; top: -180px; background: var(--mint); opacity: .06; }
-.s-end .sh-box { left: 22%; top: 30px; opacity: .35; }
-.s-end .sh-ring { left: -80px; bottom: -120px; border-color: var(--mint); opacity: .12; }
-.s-end .sh-aim { right: 30%; bottom: 80px; stroke: var(--mint); opacity: .2; }
 
 /* ---------- Gerak ----------
    Hero masuk sekali. Langkah di mock muncul satu per satu seperti sedang direkam.
@@ -178,8 +164,6 @@
 .m-panel li:nth-child(3) { animation-delay: 1.5s; }
 .lp-shapes > * { animation: lp-pop .9s cubic-bezier(.2, .7, .3, 1) backwards; }
 .lp-shapes > :nth-child(2) { animation-delay: .15s; }
-.lp-shapes > :nth-child(3) { animation-delay: .3s; }
-.lp-shapes > :nth-child(4) { animation-delay: .45s; }
 @supports (animation-timeline: view()) {
   .lp-ladder-intro, .lp-try .wrap > *, .lp-src h2, .lp-src dl > div, .lp-load-copy, .lp-load-cap, .lp-notes .wrap > *, .lp-end .wrap > *, .lp-rungs li, .lp-load-list li {
     animation: lp-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%;
@@ -202,6 +186,38 @@
 .lp-foot a { text-decoration-thickness: 1.5px; text-underline-offset: 4px; transition: color .15s, text-underline-offset .15s; }
 .lp-foot a:hover { text-underline-offset: 7px; }
 
+/* Lebih banyak umpan balik saat ditunjuk. Semua dipicu kursor atau sekali saat terlihat, tidak berulang sendiri. */
+@keyframes lp-draw { from { stroke-dashoffset: 1; } }
+@keyframes lp-fill { from { scale: 0 1; } }
+.ls polyline { stroke-dasharray: 1; stroke-dashoffset: 0; animation: lp-draw 1.2s cubic-bezier(.4, 0, .2, 1) backwards; }
+.lp-meter i { transform-origin: left; animation: lp-fill .9s cubic-bezier(.2, .7, .3, 1) .2s backwards; }
+@supports (animation-timeline: view()) {
+  .ls polyline { animation: lp-draw linear backwards; animation-timeline: view(); animation-range: entry 10% cover 40%; }
+  .lp-rungs .lp-meter i { animation: lp-fill linear backwards; animation-timeline: view(); animation-range: entry 0% cover 35%; }
+}
+.lp-rungs li:hover .lp-meter i { background: var(--orange); }
+.lp-rungs li:hover .lp-meter.weak i { background: var(--forest); }
+.lp-cta .btn.go svg { transition: scale .2s; }
+.lp-cta .btn.go:hover svg { scale: 1.25; }
+.m-browser:hover { translate: 0 -3px; }
+.m-btn { transition: outline-offset .2s; }
+.m-browser:hover .m-btn { outline-offset: 6px; }
+.lp .loc { transition: background .15s, translate .15s; }
+.lp .loc:hover { background: color-mix(in srgb, var(--leaf) 45%, var(--card)); translate: 3px 0; }
+.lp .try { transition: translate .25s, box-shadow .25s; }
+.lp .try:hover { translate: 0 -3px; box-shadow: 0 16px 36px color-mix(in srgb, var(--forest) 14%, transparent); }
+.lp-small li { transition: translate .2s, color .2s; }
+.lp-small li:hover { translate: 6px 0; color: var(--forest); }
+.lp kbd { transition: border-bottom-width .1s, translate .1s; }
+.lp li:hover kbd, .lp kbd:hover { border-bottom-width: 1.5px; translate: 0 1.5px; }
+.lp-secret pre, .lp-load-copy pre { transition: translate .2s; }
+.lp-secret pre:hover, .lp-load-copy pre:hover { translate: 0 -2px; }
+.lp-src dt .tag { transition: scale .15s; }
+.lp-src dl > div:hover dt .tag { scale: 1.08; }
+.lp-end-bugi:hover .b-arm { animation: wave .7s ease-in-out 2; }
+.lp-shapes .sh-box { transition: rotate .6s, translate .6s; }
+.lp > section:hover .sh-box { rotate: 0deg; translate: 0 -6px; }
+
 /* ---------- Layar lebih kecil ---------- */
 @media (max-width: 1080px) {
   .lp-hero .wrap { grid-template-columns: minmax(0, 1fr); }
@@ -222,7 +238,6 @@
   .lp-rungs code { grid-column: 1 / -1; }
   .lp .try { padding: 16px; }
   .sh-blob { width: 300px !important; }
-  .s-hero .sh-ring, .s-hero .sh-aim, .s-ladder .sh-aim { display: none; }
   .lp-load-list li { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; }
   .ls { width: 84px; }
 }
