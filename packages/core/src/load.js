@@ -75,7 +75,10 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 
 export const options = {
-  stages: ${JSON.stringify(stages.map((s) => ({ duration: `${Number(s.duration) || 0}s`, target: Number(s.target) || 0 })))},
+${config.iterations
+    ? `  vus: ${Math.max(1, Number(config.vus) || 1)},
+  iterations: ${Number(config.iterations)},`
+    : `  stages: ${JSON.stringify(stages.map((s) => ({ duration: `${Number(s.duration) || 0}s`, target: Number(s.target) || 0 })))},`}
   thresholds: {
 ${th.join('\n')}
   },
@@ -96,7 +99,10 @@ const jm = (s) => String(s ?? '').replace(/\{\{\s*([\w.-]+)\s*\}\}/g, (_, v) => 
 
 export function jmeterPlan(config) {
   const { requests = [], stages = [], thresholds = {} } = config;
-  const threads = Math.max(1, maxVus(stages));
+  // Mode iterasi: tiap thread mengulang sampai total iterasi terpenuhi (dibulatkan ke atas), tanpa batas waktu.
+  const it = Number(config.iterations) || 0;
+  const threads = Math.max(1, it ? Number(config.vus) || 1 : maxVus(stages));
+  const loops = it ? Math.ceil(it / threads) : -1;
   const ramp = Number(stages[0]?.duration) || 1;
   const duration = Math.max(1, totalDuration(stages));
   const samplers = requests.map((r) => {
@@ -156,10 +162,10 @@ export function jmeterPlan(config) {
       <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Pengguna">
         <stringProp name="ThreadGroup.num_threads">${threads}</stringProp>
         <stringProp name="ThreadGroup.ramp_time">${ramp}</stringProp>
-        <boolProp name="ThreadGroup.scheduler">true</boolProp>
-        <stringProp name="ThreadGroup.duration">${duration}</stringProp>
+        <boolProp name="ThreadGroup.scheduler">${it ? 'false' : 'true'}</boolProp>
+        <stringProp name="ThreadGroup.duration">${it ? '' : duration}</stringProp>
         <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController">
-          <intProp name="LoopController.loops">-1</intProp>
+          <intProp name="LoopController.loops">${loops}</intProp>
           <boolProp name="LoopController.continue_forever">false</boolProp>
         </elementProp>
       </ThreadGroup>

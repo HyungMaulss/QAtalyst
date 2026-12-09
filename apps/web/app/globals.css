@@ -482,3 +482,52 @@ body:has(.lp) .bg-shapes { display: none; }
 .lt-th li { animation: rise .3s ease-out backwards; }
 .lt-th li:nth-child(2) { animation-delay: .06s; }
 .lt-th li:nth-child(n+3) { animation-delay: .12s; }
+
+/* Load test, mode teks: editor di kiri, hasil bacaan di kanan supaya salah ketik langsung terlihat. */
+.lt-mode { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 16px; }
+.lt-txt { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px; margin-bottom: 16px; align-items: start; }
+@media (max-width: 900px) { .lt-txt { grid-template-columns: minmax(0, 1fr); } }
+.lt-tpl { gap: 6px 8px; }
+.lt-tpl .btn { min-height: 36px; padding: 0 12px; font-size: 13.5px; }
+.lt-editor { min-height: 380px; font-size: 14px; line-height: 1.65; resize: vertical; tab-size: 2; padding: 14px 16px; }
+.lt-cheat summary { cursor: pointer; font-weight: 700; font-size: 14.5px; min-height: 32px; display: flex; align-items: center; }
+.lt-cheat dl { margin: 8px 0 0; display: grid; gap: 0; }
+.lt-cheat dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 14px; padding: 7px 0; border-top: 1.5px solid var(--line); font-size: 14px; }
+.lt-cheat dd { margin: 0; color: var(--muted); }
+.lt-cheat code { font-size: 13px; overflow-wrap: anywhere; }
+.lt-read { background: var(--mint); border-radius: var(--r-btn); padding: 16px; display: grid; gap: 12px; position: sticky; top: 90px; }
+.lt-errs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lt-errs li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 14px; font-weight: 650; padding: 8px 10px; border: 1.5px solid var(--forest); border-radius: 10px; animation: shake .35s ease-out; }
+.lt-ln { border: 0; background: var(--orange); color: var(--forest); font: inherit; font-weight: 800; font-size: 12.5px; padding: 2px 8px; border-radius: 7px; cursor: pointer; min-height: 26px; }
+.lt-ln:hover { background: color-mix(in srgb, var(--orange) 85%, var(--forest)); }
+.lt-rlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lt-rlist li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; padding: 8px 10px; background: var(--card); border-radius: 10px; animation: rise .3s ease-out backwards; }
+.lt-rlist .lt-url { flex: 1 1 160px; font-size: 13px; overflow-wrap: anywhere; white-space: normal; }
+.lt-rlist small { flex-basis: 100%; color: var(--muted); font-weight: 600; }
+.lt-sum { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; font-size: 14.5px; }
+.lt-sum dt { color: var(--muted); font-weight: 650; }
+.lt-sum dd { margin: 0; font-weight: 650; }
+
+/* Load test: terminal run dan laporan. Terminal hijau tua seperti blok kode lain; kursor berkedip hanya selama run berjalan. */
+.lt-login { align-items: center; flex-wrap: wrap; }
+.lt-termwrap { position: relative; border-radius: var(--r-btn); overflow: hidden; }
+.lt-term { margin: 0; min-height: 220px; max-height: 360px; overflow: auto; background: var(--forest); color: var(--mint); padding: 14px 16px; font-size: 13px; line-height: 1.6; white-space: pre; }
+.lt-term:focus-visible { outline-offset: -3px; outline-color: var(--leaf); }
+.lt-prog { position: absolute; inset: 0 0 auto 0; height: 4px; background: color-mix(in srgb, var(--mint) 16%, var(--forest)); }
+.lt-prog i { display: block; height: 100%; background: var(--orange); transition: width .4s linear; }
+@keyframes caret { 50% { opacity: 0; } }
+.lt-caret { display: inline-block; width: 8px; height: 15px; margin-left: 4px; vertical-align: -2px; background: var(--leaf); animation: caret 1s steps(1) infinite; }
+.lt-report h3 { font-size: 16px; font-weight: 750; }
+.lt-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.lt-chart { margin: 0; background: var(--mint); border-radius: var(--r-btn); padding: 12px 12px 6px; }
+.lt-chart figcaption { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.lt-chart-box { position: relative; }
+.lt-chart svg { display: block; width: 100%; height: auto; touch-action: none; }
+.lt-chart text { font-size: 12px; fill: var(--muted); font-family: var(--font); }
+.lt-grid-l { stroke: var(--line); stroke-width: 1; }
+.lt-line { fill: none; stroke: var(--forest); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.lt-cross { stroke: var(--edge); stroke-width: 1; stroke-dasharray: 3 3; }
+.lt-dot { fill: var(--forest); stroke: var(--mint); stroke-width: 2; }
+.lt-tip { position: absolute; top: 0; translate: -50% 0; pointer-events: none; background: var(--forest); color: var(--mint); border-radius: 8px; padding: 4px 8px; font-size: 12.5px; white-space: nowrap; display: grid; text-align: center; }
+.lt-tip b { font-size: 13.5px; }
+.lt-cap { caption-side: top; text-align: left; font-weight: 750; padding: 12px 14px 0; }

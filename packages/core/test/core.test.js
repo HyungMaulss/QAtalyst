@@ -181,3 +181,95 @@ test('baris aksi: klik pembuka tab/unduhan menunggu event, langkah di tab lain m
   assert.equal(actionLine('pw', { type: 'closeTab', locators: [], value: '1', meta: {} }), 'await page2.close();');
   assert.equal(actionLine('sep', { type: 'download', locators: [], value: 'a.xlsx', meta: {} }), 'wait.until(lambda d: (DOWNLOADS / "a.xlsx").exists())');
 });
+
+test('rencana load test dari teks: kalimat bebas, request, dan pulang-pergi ke form', async () => {
+  const { parseLoadText, loadText, parseDuration } = await import('../src/loadtext.js');
+  assert.equal(parseDuration('1m30s'), 90);
+  assert.equal(parseDuration('2 menit'), 120);
+  assert.equal(parseDuration('1,5 jam'), 5400);
+  const txt = `# login dulu
+POST https://s.id/api/login
+Content-Type: application/json
+ambil token = data.token
+
+{"email": "qa@s.id",
+ "pass": "{{env.PASSWORD}}"}
+
+GET https://s.id/api/me?x=1
+bearer {{token}}
+
+selama 2 menit 20 user, p95 < 0.5s, gagal < 1%
+jeda 0.5s`;
+  const { cfg, errors, notes } = parseLoadText(txt);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(notes, []);
+  assert.equal(cfg.requests.length, 2);
+  assert.equal(cfg.requests[0].bodyType, 'json');
+  assert.equal(cfg.requests[0].body, '{"email": "qa@s.id",\n "pass": "{{env.PASSWORD}}"}');
+  assert.deepEqual(cfg.requests[0].extract, { token: 'data.token' });
+  assert.deepEqual(cfg.requests[1].auth, { type: 'bearer', token: '{{token}}' });
+  assert.equal(cfg.vus, 20);
+  assert.deepEqual(cfg.stages, [{ duration: 12, target: 20 }, { duration: 108, target: 20 }]);
+  assert.deepEqual(cfg.thresholds, { p95: 500, errorRate: 1 });
+  assert.equal(cfg.sleep, 0.5);
+  const back = parseLoadText(loadText(cfg));
+  assert.deepEqual(back.errors, []);
+  assert.deepEqual(back.cfg, cfg);
+
+  const it = parseLoadText('https://s.id/\n5 user, iterasi 100').cfg;
+  assert.equal(it.iterations, 100);
+  assert.match(k6Script(it), /vus: 5,\n  iterations: 100,/);
+  assert.match(jmeterPlan(it), /LoopController.loops">20</);
+  assert.deepEqual(parseLoadText(loadText(it)).cfg, it);
+
+  const pola = parseLoadText('GET https://s.id/\npola stress\n10 vu');
+  assert.equal(pola.cfg.preset, 'stress');
+  assert.equal(pola.cfg.stages.length, 4);
+  assert.deepEqual(parseLoadText(loadText(pola.cfg)).cfg, pola.cfg);
+
+  const bad = parseLoadText('halo\nGET https://s.id/\npola kilat');
+  assert.equal(bad.errors[0].line, 1);
+  assert.match(bad.errors[1].msg, /kilat/);
+  assert.equal(parseLoadText('').cfg, null);
+});
+
+test('jalankan di sini: beban, token antar request, iterasi pas, berhenti saat dibatalkan', async () => {
+  const { runLoad, runLimits } = await import('../src/loadrun.js');
+  const http = await import('node:http');
+  const srv = http.createServer((q, s) => {
+    if (q.url === '/login') return s.end('{"data":{"token":"t1"}}');
+    if (q.url === '/me') { s.statusCode = q.headers.authorization === 'Bearer t1' ? 200 : 401; return s.end('{}'); }
+    s.statusCode = 500; s.end();
+  });
+  await new Promise((r) => srv.listen(0, r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const send = async ({ method, url, headers, body, signal }) => { const r = await fetch(url, { method, headers, body, signal }); return { status: r.status, text: await r.text() }; };
+  const reqs = [
+    { name: 'login', method: 'POST', url: base + '/login', headers: {}, query: {}, bodyType: 'none', body: '', auth: { type: 'none' }, extract: { token: 'data.token' } },
+    { name: 'me', method: 'GET', url: base + '/me', headers: {}, query: {}, bodyType: 'none', body: '', auth: { type: 'bearer', token: '{{token}}' }, extract: {} },
+  ];
+  try {
+    const ticks = [];
+    const a = await runLoad({ requests: reqs, stages: [{ duration: 2, target: 3 }], thresholds: { p95: 1000, errorRate: 1 }, sleep: 0.1 }, { send, onTick: (t) => ticks.push(t) });
+    assert.ok(a.summary.requests > 4, `request ${a.summary.requests}`);
+    assert.equal(a.summary.error_rate, 0);
+    assert.equal(a.status, 'passed');
+    assert.ok(ticks.length >= 2 && a.timeline.length === ticks.length);
+    assert.deepEqual(a.requests.map((r) => r.name), ['login', 'me']);
+
+    const b = await runLoad({ requests: reqs, vus: 3, iterations: 7, stages: [], sleep: 0 }, { send });
+    assert.equal(b.summary.iterations, 7);
+    assert.equal(b.summary.requests, 14);
+
+    const ac = new AbortController();
+    setTimeout(() => ac.abort(), 900);
+    const t = Date.now();
+    const c = await runLoad({ requests: [{ ...reqs[1], url: base + '/x', auth: { type: 'none' } }], stages: [{ duration: 1, target: 2 }, { duration: 30, target: 2 }], thresholds: { errorRate: 1 }, sleep: 0.05 }, { send, signal: ac.signal });
+    assert.ok(Date.now() - t < 3000);
+    assert.equal(c.stopped, true);
+    assert.equal(c.status, 'failed');
+    assert.equal(c.errors[0].msg, 'HTTP 500');
+
+    assert.deepEqual(runLimits({ requests: reqs, stages: [{ duration: 300, target: 80 }] }), ['Paling banyak 50 VU untuk dijalankan di sini; rencana ini 80 VU.', 'Paling lama 120 detik untuk dijalankan di sini; rencana ini 300 detik.']);
+  } finally { srv.close(); }
+});

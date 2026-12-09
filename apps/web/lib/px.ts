@@ -13,7 +13,7 @@ import { proxyOrigin, verifyToken } from './pxtoken';
 const TOK = '__qat_t', ORI = '__qat_o', PRE = '/__px/';
 const MAX_BODY = 10 * 1048576, MAX_DOC = 8 * 1048576;
 // Host internal yang sengaja diizinkan (mis. staging di jaringan kantor saat self-host), dipisah koma.
-const ALLOW = new Set((process.env.PROXY_ALLOW_PRIVATE ?? '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean));
+export const ALLOW = new Set((process.env.PROXY_ALLOW_PRIVATE ?? '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean));
 
 export function privateIp(ip: string): boolean {
   if (net.isIPv4(ip)) {
@@ -25,7 +25,7 @@ export function privateIp(ip: string): boolean {
   return x === '::' || x === '::1' || /^f[cd]/.test(x) || /^fe[89ab]/.test(x);
 }
 // Cek IP saat koneksi dibuat (bukan sebelum), jadi DNS rebinding tidak bisa membelokkan ke jaringan internal.
-const lookupFor = (allow: boolean) => ((host: string, opts: any, cb: any) => dns.lookup(host, { ...opts, all: true }, (err, list: any) => {
+export const lookupFor = (allow: boolean) => ((host: string, opts: any, cb: any) => dns.lookup(host, { ...opts, all: true }, (err, list: any) => {
   if (err) return cb(err);
   if (!allow && (list as dns.LookupAddress[]).some((a) => privateIp(a.address))) return cb(Object.assign(new Error('blocked'), { code: 'EQATBLOCKED' }));
   if (opts?.all) cb(null, list); else cb(null, list[0].address, list[0].family);

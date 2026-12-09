@@ -176,10 +176,10 @@ export default function Home() {
         <div className="wrap">
           <div className="lp-load-copy">
             <h2 id="beban-t">Load test tanpa menulis skrip k6 dari nol</h2>
-            <p>Salin request dari tab Network di DevTools sebagai cURL, atau impor koleksi Postman, OpenAPI, dan HAR. Pilih pola beban, pasang batas lulus, lalu unduh skrip k6 atau rencana JMeter.</p>
+            <p>Tulis rencananya seperti catatan biasa: satu baris <code>POST https://…</code> per request, lalu kalimat seperti <code>20 user selama 2 menit</code>. Request juga bisa diimpor dari cURL, Postman, OpenAPI, atau HAR, dan form lengkapnya tetap ada.</p>
             <p>Token dari respons login bisa diteruskan ke request berikutnya. Rahasia ditulis sebagai <code>{'{{env.TOKEN}}'}</code> dan baru diisi saat skrip dijalankan, jadi tidak ikut tersimpan di file.</p>
-            <pre><code>k6 run --summary-export=hasil.json qatalyst.k6.js</code></pre>
-            <p className="note">Bebannya dikirim dari komputermu, bukan dari server QAtalyst. Setelah selesai, buka hasil.json di halaman yang sama untuk melihat p95, persen request gagal, dan batas mana yang dilanggar.</p>
+            <pre><code>{'20 user selama 2 menit\np95 < 500ms, gagal < 1%'}</code></pre>
+            <p className="note">Dengan akun, tekan Jalankan dan lihat hasilnya per detik di terminal halaman itu, lalu laporannya: grafik p95, request per detik, dan rincian per request. Run dari server dibatasi 50 VU dan 2 menit. Untuk beban lebih besar, unduh skrip k6 atau JMeter dan jalankan di komputermu.</p>
             <Link className="btn dark" href="/load">Buka load test</Link>
           </div>
           <div className="lp-load-list">
