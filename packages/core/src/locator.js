@@ -92,12 +92,28 @@ const KEYS = {
 export function actionLine(fmt, step) {
   const v = step.value ?? '';
   const secret = envRef(v);
-  if (step.type === 'goto') return { pw: `await page.goto(${q(v)});`, cy: `cy.visit(${q(v)});`, sej: `driver.get(${q(v)});`, sep: `driver.get(${q(v)})` }[fmt] ?? null;
+  // Langkah di tab ke-n (n>0) memakai variabel page{n+1} di Playwright.
+  const P = step.meta?.tab ? `page${step.meta.tab + 1}` : 'page';
+  const n = Number(v) || 0, tabVar = n ? `page${n + 1}` : 'page';
+  if (step.type === 'goto') return { pw: `await ${P}.goto(${q(v)});`, cy: `cy.visit(${q(v)});`, sej: `driver.get(${q(v)});`, sep: `driver.get(${q(v)})` }[fmt] ?? null;
+  if (step.type === 'switchTab') return (step.meta?.newTab
+    ? { pw: `await ${tabVar}.waitForLoadState();`, cy: '// Cypress tidak mendukung tab baru: link dibuka di tab yang sama', sej: `driver.switchTo().window(new ArrayList<>(driver.getWindowHandles()).get(${n}));`, sep: `driver.switch_to.window(driver.window_handles[${n}])` }
+    : { pw: `await ${tabVar}.bringToFront();`, cy: null, sej: `driver.switchTo().window(new ArrayList<>(driver.getWindowHandles()).get(${n}));`, sep: `driver.switch_to.window(driver.window_handles[${n}])` })[fmt] ?? null;
+  if (step.type === 'closeTab') return { pw: `await ${tabVar}.close();`, cy: null, sej: 'driver.close();', sep: 'driver.close()' }[fmt] ?? null;
+  if (step.type === 'download') return {
+    pw: `expect(download.suggestedFilename()).toBe(${q(v)});`,
+    cy: `cy.readFile(${q('cypress/downloads/' + v)}, { timeout: 15000 }).should('exist');`,
+    sej: `new WebDriverWait(driver, Duration.ofSeconds(15)).until(d -> new File(DOWNLOADS, ${q(v)}).exists());`,
+    sep: `wait.until(lambda d: (DOWNLOADS / ${q(v)}).exists())`,
+  }[fmt] ?? null;
   const sl = stepLocator(fmt, step);
   if (!sl || !['pw', 'cy', 'sej', 'sep'].includes(fmt)) return null;
-  const L = sl.text;
+  const L = fmt === 'pw' ? sl.text.replace(/^page\./, P + '.') : sl.text;
   if (fmt === 'pw') {
     const val = secret ? `process.env.${secret} ?? ''` : q(v);
+    // Klik yang membuka tab baru atau mengunduh file: tunggu event-nya bersamaan dengan klik.
+    if (step.type === 'click' && step.meta?.newTab != null && step.meta.newTab !== true) return `const [page${step.meta.newTab + 1}] = await Promise.all([${P}.context().waitForEvent('page'), ${L}.click()]);`;
+    if (step.type === 'click' && step.meta?.download) return `const [download] = await Promise.all([${P}.waitForEvent('download'), ${L}.click()]);`;
     return {
       click: `await ${L}.click();`, hover: `await ${L}.hover();`, fill: `await ${L}.fill(${val});`, press: `await ${L}.press(${q(v)});`,
       select: `await ${L}.selectOption(${q(v)});`, check: `await ${L}.check();`, uncheck: `await ${L}.uncheck();`, upload: `await ${L}.setInputFiles(${q('fixtures/' + v)});`,
@@ -105,6 +121,7 @@ export function actionLine(fmt, step) {
     }[step.type] ?? null;
   }
   if (fmt === 'cy') {
+    if (step.type === 'click' && step.meta?.newTab != null) return `${L}.invoke('removeAttr', 'target').click();`;
     return {
       click: `${L}.click();`, hover: `${L}.trigger('mouseover');`, press: `${L}.type(${q(KEYS.cy[v] ?? v)});`,
       fill: secret ? `${L}.clear().type(Cypress.env(${q(secret)}), { log: false });` : `${L}.clear().type(${q(v)});`,

@@ -64,6 +64,8 @@ function rewriteHtml(html: string, base: URL, main: string, inject: boolean) {
   html = html.replace(/<(link|script|base)\b[^>]*>/gi, (tag) => tag
     .replace(/\s(href|src)\s*=\s*(["'])(.*?)\2/i, (m, a, q, v) => ` ${a}=${q}${mapAsset(v, base, main)}${q}`)
     .replace(/^<link\b([^>]*?)\sintegrity\s*=\s*(["']).*?\2/i, '<link$1'));
+  // Form dengan action absolut ke situs asli harus tetap lewat proxy, termasuk yang dikirim lewat form.submit().
+  html = html.replace(/<form\b[^>]*>/gi, (tag) => tag.replace(/\saction\s*=\s*(["'])(.*?)\1/i, (m, q, v) => ` action=${q}${mapAsset(v, base, main)}${q}`));
   html = rewriteCss(html, base, main);
   if (!inject) return html;
   const tag = `<script>${shim(main)}</script>`;
@@ -83,16 +85,29 @@ var f=window.fetch;window.fetch=function(i,o){if(typeof i==='string'||i instance
 var xo=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){arguments[1]=map(u);return xo.apply(this,arguments)};
 if(window.EventSource){var ES=window.EventSource;window.EventSource=function(u,c){return new ES(map(u),c)};window.EventSource.prototype=ES.prototype}
 if(navigator.sendBeacon){var sb=navigator.sendBeacon.bind(navigator);navigator.sendBeacon=function(u,d){return sb(map(u),d)}}
-window.open=function(u){if(u)location.assign(map(u));return window};
+function abs(u){try{return new URL(String(u),real()).href}catch(e){return ''}}
+window.open=function(u,t){if(!u)return null;if(/^_(self|top|parent)$/.test(t||''))location.assign(map(u));else say({type:'newtab',url:abs(u)});return null};
+window.close=function(){say({type:'closetab'})};
+var fsub=HTMLFormElement.prototype.submit;HTMLFormElement.prototype.submit=function(){fix(this,'action');return fsub.call(this)};
+var aclk=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(!this.isConnected){if(this.hasAttribute('download'))return dl(this);if(this.target==='_blank'&&this.href){say({type:'newtab',url:abs(this.getAttribute('href'))});return}}return aclk.call(this)};
+function dl(a){dl0(a);return aclk.call(a)}
+// Unduhan dari server ditandai proxy dengan cookie __qat_dl; halaman tidak berpindah, jadi dicek setelah navigasi dimulai.
+function dlpoll(){var n=0,t=setInterval(function(){var m=/(?:^|; )__qat_dl=([^;]*)/.exec(document.cookie);if(m){clearInterval(t);cd.set.call(document,'__qat_dl=; Path=/; Max-Age=0'+(location.protocol==='https:'?'; Secure; SameSite=None; Partitioned':''));say({type:'download',name:decodeURIComponent(m[1])})}else if(++n>100)clearInterval(t)},300)}
 var cd=Object.getOwnPropertyDescriptor(Document.prototype,'cookie');if(cd&&cd.set)Object.defineProperty(document,'cookie',{configurable:true,get:function(){return cd.get.call(document)},set:function(v){cd.set.call(document,String(v).replace(/;\s*domain=[^;]*/ig,''))}});
 if(navigator.serviceWorker)navigator.serviceWorker.register=function(){return Promise.reject(new Error('Service worker dimatikan di recorder'))};
 ['pushState','replaceState'].forEach(function(k){var o=history[k];history[k]=function(s,t,u){var r=o.call(this,s,t,u==null?u:map(u));say({type:'nav',path:real()});return r}});
 addEventListener('popstate',function(){say({type:'nav',path:real()})});
-addEventListener('beforeunload',function(){say({type:'loading'})});
-document.addEventListener('DOMContentLoaded',function(){say({type:'loaded'})});
+addEventListener('beforeunload',function(){say({type:'loading'});dlpoll()});
+document.addEventListener('DOMContentLoaded',function(){say({type:'loaded',title:document.title})});
+// Tab yang dipilih lagi menegaskan situsnya, karena tab lain bisa sudah pindah ke situs berbeda.
+addEventListener('message',function(e){if(e.source===parent&&e.data&&e.data.qat===true&&e.data.type==='focus')f.call(window,'/__qat/origin?o='+encodeURIComponent(MAIN),{credentials:'same-origin'})});
 // Dipetakan saat event selesai (bubble di window), jadi recorder dan router situs tetap melihat href asli.
 function fix(el,attr){var v=el.getAttribute(attr);if(v==null)return;var m=map(v);if(m!==v){el.setAttribute(attr,m);setTimeout(function(){el.setAttribute(attr,v)})}if(el.target&&el.target!=='_self'){var t=el.target;el.target='_self';setTimeout(function(){el.target=t})}}
-addEventListener('click',function(e){if(e.defaultPrevented)return;var a=e.target&&e.target.closest&&e.target.closest('a[href],area[href]');if(a)fix(a,'href')});
+addEventListener('click',function(e){if(e.defaultPrevented)return;var a=e.target&&e.target.closest&&e.target.closest('a[href],area[href]');if(!a)return;
+if(a.hasAttribute('download')){dl0(a);fix(a,'href');return}
+if(a.target==='_blank'&&!/^(javascript|mailto|tel):/i.test(a.getAttribute('href'))){e.preventDefault();say({type:'newtab',url:abs(a.getAttribute('href'))});return}
+fix(a,'href')});
+function dl0(a){var h=a.getAttribute('href')||'';say({type:'download',name:a.getAttribute('download')||decodeURIComponent(h.split(/[?#]/)[0].split('/').pop()||'unduhan')})}
 addEventListener('submit',function(e){if(!e.defaultPrevented&&e.target.getAttribute)fix(e.target,'action')});
 var io={post:function(m){if(m.type==='nav')m=Object.assign({},m,{path:real()});say(m)},listen:function(fn){addEventListener('message',function(e){if(e.source===parent&&e.data&&e.data.qat===true)fn(e.data)})}};
 (${recorderScript.toString()})(io);
@@ -162,6 +177,11 @@ export async function handle(req: Request) {
   let path = u.pathname.replace(/^\/pxh(?=\/|$)/, '') || '/';
   const ck = cookiesOf(req.headers.get('cookie'));
   if (path === '/__qat/start') return start(u, ck);
+  if (path === '/__qat/origin') {
+    const o = u.searchParams.get('o') ?? '';
+    if (!verifyToken(ck[TOK]) || !/^https?:\/\/[^/]+$/.test(o)) return new Response(null, { status: 403 });
+    return new Response(null, { status: 204, headers: { 'set-cookie': setCk(ORI, encodeURIComponent(o), 8 * 3600), 'cache-control': 'no-store' } });
+  }
 
   const dest = req.headers.get('sec-fetch-dest');
   // Navigasi halaman (termasuk POST form). Sec-Fetch-Dest tidak dikirim di http biasa, jadi Accept jadi cadangan.
@@ -214,6 +234,12 @@ export async function handle(req: Request) {
   if (res.headers.location) { try { out.set('location', toProxy(new URL(res.headers.location, target), main)); } catch { out.set('location', res.headers.location); } }
 
   const status = res.statusCode ?? 502;
+  const cdisp = String(res.headers['content-disposition'] ?? '');
+  if (isDoc && /^\s*attachment/i.test(cdisp)) {
+    const name = /filename\*\s*=\s*[^']*''([^;]+)/i.exec(cdisp)?.[1] ?? /filename\s*=\s*"?([^";]+)"?/i.exec(cdisp)?.[1] ?? target.pathname.split('/').pop() ?? 'unduhan';
+    let fn = name; try { fn = decodeURIComponent(name); } catch { /* biarkan */ }
+    out.append('set-cookie', `__qat_dl=${encodeURIComponent(fn.trim())}; Path=/; Max-Age=60${attrs()}`);
+  }
   if (req.method === 'HEAD' || status === 204 || status === 304) { res.resume(); return new Response(null, { status, headers: out }); }
   const dec = decoder(res.headers['content-encoding']);
   const stream: NodeJS.ReadableStream = dec ? res.pipe(dec) : res;

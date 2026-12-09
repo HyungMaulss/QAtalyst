@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   generateScript, exportProject, envVars, fromCurl, importRequests, k6Script, jmeterPlan,
-  parseJUnit, parsePlaywrightJson, parseK6Summary, PRESETS, totalDuration, maxVus,
+  parseJUnit, parsePlaywrightJson, parseK6Summary, PRESETS, totalDuration, maxVus, actionLine,
 } from '../src/index.js';
 
 const steps = [
@@ -164,4 +164,14 @@ test('locator: page object, JSON, CSV (LOC-07/08)', async () => {
   const csv = locatorsCsv('css', steps).split('\r\n');
   assert.equal(csv[0], 'key,name,locator,kind,score');
   assert.equal(csv[3], `hyperlinkA,"'=HYPERLINK(""a"")","a, b",css,40`);
+});
+
+test('baris aksi: klik pembuka tab/unduhan menunggu event, langkah di tab lain memakai page2', () => {
+  const btn = [{ kind: 'role', value: 'button', name: 'Ekspor', score: 90 }];
+  assert.equal(actionLine('pw', { type: 'click', locators: btn, meta: { download: 'a.xlsx' } }), `const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole("button", { name: "Ekspor", exact: true }).click()]);`);
+  assert.equal(actionLine('pw', { type: 'download', locators: [], value: 'a.xlsx', meta: {} }), 'expect(download.suggestedFilename()).toBe("a.xlsx");');
+  assert.match(actionLine('pw', { type: 'click', locators: btn, meta: { newTab: 1 } }), /^const \[page2\] = await Promise\.all\(\[page\.context\(\)\.waitForEvent\('page'\)/);
+  assert.match(actionLine('pw', { type: 'click', locators: btn, meta: { tab: 1 } }), /^await page2\.getByRole/);
+  assert.equal(actionLine('pw', { type: 'closeTab', locators: [], value: '1', meta: {} }), 'await page2.close();');
+  assert.equal(actionLine('sep', { type: 'download', locators: [], value: 'a.xlsx', meta: {} }), 'wait.until(lambda d: (DOWNLOADS / "a.xlsx").exists())');
 });

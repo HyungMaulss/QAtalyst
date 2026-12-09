@@ -46,6 +46,7 @@ function playwrightTs(name, steps) {
           lines.push(`const ${cur} = await ${cur}Promise;`, `await ${cur}.waitForLoadState();`);
         } else cur = tabs[Number(s.value)] ?? 'page';
         break;
+      case 'closeTab': lines.push(`await ${tabs[Number(s.value)] ?? 'page'}.close();`); break;
       case 'download':
         dl++;
         lines.push(`const download${dl} = await download${dl}Promise;`, `expect(download${dl}.suggestedFilename()).toBe(${q(s.value)});`);
@@ -125,6 +126,7 @@ function cypressJs(name, steps) {
       case 'switchTab':
         if (!s.meta?.newTab) { warn(i, 'Kembali ke tab sebelumnya diganti cy.go("back")'); lines.push(`cy.go('back');`); }
         break;
+      case 'closeTab': warn(i, 'Cypress tidak mendukung multi-tab; langkah tutup tab dilewati'); break;
       case 'download': lines.push(`cy.readFile(${q('cypress/downloads/' + s.value)}, { timeout: 15000 }).should('exist');`); break;
       case 'assertText': lines.push(`${L}.should('contain.text', ${val(s.value)});`); break;
       case 'assertVisible': lines.push(`${L}.should('be.visible');`); break;
@@ -191,6 +193,7 @@ function seleniumPy(name, steps) {
         if (s.meta?.newTab) { lines.push(`wait.until(lambda d: len(d.window_handles) > ${tabs})`, 'driver.switch_to.window(driver.window_handles[-1])'); tabs++; }
         else lines.push(`driver.switch_to.window(driver.window_handles[${Number(s.value) || 0}])`);
         break;
+      case 'closeTab': lines.push(`driver.switch_to.window(driver.window_handles[${Number(s.value) || 0}])`, 'driver.close()'); break;
       case 'download': lines.push(`wait.until(lambda d: (DOWNLOADS / ${q(s.value)}).exists())`); break;
       case 'assertText': lines.push(`assert ${val(s.value)} in wait.until(EC.visibility_of_element_located(${L})).text`); break;
       case 'assertVisible': lines.push(`wait.until(EC.visibility_of_element_located(${L}))`); break;

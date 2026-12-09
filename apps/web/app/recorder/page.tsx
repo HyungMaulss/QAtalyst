@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { unzipSync, strFromU8 } from 'fflate';
 import { withRecorder, formatLocator, stepLocator, actionLine, LOCATOR_FORMATS, locatorList, pageObject, locatorsJson, locatorsCsv } from '@qatalyst/core';
 import { supabase } from '@/lib/supabase/client';
-import { Icon } from '@/components/icons';
+import { Icon, Logo } from '@/components/icons';
 import { Bugi, Buddy, bugiSay } from '@/components/Bugi';
 import { copyText, download, logActivity, toast, withLoad } from '@/components/ui';
 
@@ -14,6 +14,8 @@ type Step = { id: string; type: string; locators: Loc[]; value: string | null; m
 type Src = 'latihan' | 'url' | 'impor';
 type Draft = { name: string; src: Src; steps: Step[]; fmt: string; showAct: boolean; recent: string[]; secs: number; savedId: string | null; url: string };
 type Status = 'siap' | 'rec' | 'pause' | 'done';
+// Tab di dalam kotak (proxy). n = urutan tab dibuka, jadi nomor tab di skrip uji (0 = tab pertama).
+type Tab = { id: number; n: number; src: string; url: string; title: string; k: number };
 
 const PRACTICE = 'toko-salju.test';
 const MAX_ZIP = 20 * 1048576;
@@ -21,6 +23,15 @@ const MAX_ZIP = 20 * 1048576;
 const EXT_ID = process.env.NEXT_PUBLIC_EXTENSION_ID || 'hdlbpapabndbijgmdhpaldecafkhfofm';
 const DEF: Draft = { name: 'Sesi baru', src: 'latihan', steps: [], fmt: 'pw', showAct: false, recent: [], secs: 0, savedId: null, url: '' };
 const hostOf = (u: string) => { try { return new URL(u).host; } catch { return u; } };
+const originOf = (u: string) => { try { return new URL(u).origin; } catch { return ''; } };
+const toPx = (u: string) => { const x = new URL(u); return `/__px/${x.protocol.slice(0, -1)}/${x.host}${x.pathname}${x.search}`; };
+const pageText = (s: Step) => {
+  const t = Number(s.value) + 1;
+  if (s.type === 'switchTab') return s.meta?.newTab ? `Tab baru terbuka (tab ${t})` : `Pindah ke tab ${t}`;
+  if (s.type === 'closeTab') return `Tutup tab ${t}`;
+  if (s.type === 'download') return `File terunduh: ${s.value}`;
+  return `Buka ${s.value}`;
+};
 const ACT: Record<string, string> = { click: 'Klik', fill: 'Isi', press: 'Tekan', select: 'Pilih', check: 'Centang', uncheck: 'Hapus centang', upload: 'Unggah', hover: 'Arahkan', assertText: 'Pastikan teks', assertVisible: 'Pastikan tampil', assertValue: 'Pastikan nilai' };
 const STATUS: Record<Status, string> = { siap: 'Siap', rec: 'Merekam', pause: 'Dijeda', done: 'Selesai' };
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -77,7 +88,20 @@ export default function RecorderPage() {
   const [tabOpen, setTabOpen] = useState(false);
   // Proxy recorder: 'ok' = situs dibuka di kotak ini; 'off' = belum diaktifkan admin (pakai ekstensi).
   const [px, setPx] = useState<'cek' | 'ok' | 'off' | 'login' | 'inactive'>('cek');
-  const [pxSrc, setPxSrc] = useState('');
+  const [tabs, setTabs] = useState<Tab[]>([]);
+  const [act, setAct] = useState(0);
+  const tabsRef = useRef(tabs);
+  tabsRef.current = tabs;
+  const actRef = useRef(act);
+  actRef.current = act;
+  const tabSeq = useRef({ id: 0, n: 0 });
+  const frames = useRef(new Map<number, HTMLIFrameElement>());
+  const [pxOrigin, setPxOrigin] = useState('');
+  const pxOn = tabs.length > 0;
+  const [dls, setDls] = useState<{ name: string; at: string }[]>([]);
+  const [dlOpen, setDlOpen] = useState(false);
+  const dlRef = useRef<HTMLDivElement>(null);
+  const tabMsgRef = useRef<(id: number, m: any) => void>(() => {});
   // Proxy sedang mengambil halaman: first = kotak masih kosong (situs baru dibuka).
   const [loading, setLoading] = useState<{ host: string; first: boolean } | null>(null);
   const [slow, setSlow] = useState(false);
@@ -112,7 +136,7 @@ export default function RecorderPage() {
   // ---------- komunikasi dengan iframe ----------
   const post = (m: object) => frame.current?.contentWindow?.postMessage({ qat: true, ...m }, '*');
   const modeOf = (s: Status) => (s === 'rec' ? 'rec' : s === 'pause' ? 'pause' : 'idle');
-  useEffect(() => { post({ type: 'mode', mode: modeOf(status) }); }, [status]);
+  useEffect(() => { post({ type: 'mode', mode: modeOf(status) }); }, [status, act]);
   // Tab ekstensi hanya merekam saat sumber URL dipilih.
   useEffect(() => { port.current?.postMessage({ type: 'mode', mode: d.src === 'url' ? modeOf(status) : 'idle' }); }, [status, d.src, ext]);
 
@@ -140,7 +164,8 @@ export default function RecorderPage() {
         if (pendingGo.current && dRef.current.src === 'latihan') { post({ type: 'go', path: pendingGo.current }); pendingGo.current = null; }
       } else if (m.type === 'step') {
         // Halaman hanya mengirim langkah saat mode rec; isian terakhir bisa tiba sesaat setelah Jeda/Selesai ditekan.
-        setSteps((s) => [...s, { id: uid(), ...m.step }]);
+        const tn = dRef.current.src === 'url' ? tabsRef.current.find((x) => x.id === actRef.current)?.n ?? 0 : 0;
+        setSteps((s) => [...s, { id: uid(), ...m.step, meta: tn ? { ...m.step.meta, tab: tn } : m.step.meta }]);
         requestAnimationFrame(() => listEnd.current?.scrollIntoView({ block: 'nearest' }));
       } else if (m.type === 'key') {
         keyRef.current(m.key);
@@ -170,7 +195,15 @@ export default function RecorderPage() {
       }
     };
     handleRef.current = handle;
-    const on = (e: MessageEvent) => { if (e.source === frame.current?.contentWindow && e.data?.qat === true) handle(e.data); };
+    const on = (e: MessageEvent) => {
+      if (e.data?.qat !== true) return;
+      let tab: number | null = null;
+      frames.current.forEach((el, id) => { if (el.contentWindow === e.source) tab = id; });
+      // Tab proxy: alamat, judul, tab baru/tutup, dan unduhan dicatat per tab; sisanya hanya dari tab yang terlihat.
+      if (tab != null) { tabMsgRef.current(tab, e.data); if (tab !== actRef.current) return; }
+      else if (e.source !== frame.current?.contentWindow) return;
+      handle(e.data);
+    };
     window.addEventListener('message', on);
     return () => window.removeEventListener('message', on);
   }, [loadImport]);
@@ -210,9 +243,20 @@ export default function RecorderPage() {
   const openUrl = useCallback(async (url: string) => {
     const t = await getPx();
     if (!t) return false;
-    setPxSrc(`${t.origin}/__qat/start?t=${encodeURIComponent(t.token)}&u=${encodeURIComponent(url)}`);
-    setLoading({ host: hostOf(url), first: true });
-    setFrameKey((k) => k + 1);
+    setPxOrigin(t.origin);
+    const cur = tabsRef.current.find((x) => x.id === actRef.current);
+    setLoading({ host: hostOf(url), first: !cur });
+    if (cur && originOf(cur.url) === originOf(url)) {
+      // Situs yang sama: buka di tab aktif, cookie dan tab lain tetap.
+      setTabs((ts) => ts.map((x) => (x.id === cur.id ? { ...x, src: t.origin + toPx(url), url, k: x.k + 1 } : x)));
+    } else {
+      // Situs lain: sesi baru (cookie situs lama dibuang), jadi tab lain ikut ditutup.
+      // shortcut: nomor tab mulai lagi dari 0; kalau ini terjadi di tengah rekaman multi-tab, skrip Playwright perlu dirapikan manual.
+      const id = ++tabSeq.current.id;
+      tabSeq.current.n = 1;
+      setTabs([{ id, n: 0, src: `${t.origin}/__qat/start?t=${encodeURIComponent(t.token)}&u=${encodeURIComponent(url)}`, url, title: '', k: 0 }]);
+      setAct(id);
+    }
     return true;
   }, [getPx]);
   // Kembali ke recorder dengan sumber URL: buka lagi situs terakhir.
@@ -286,10 +330,80 @@ export default function RecorderPage() {
     else post({ type: 'back' });
   }
   function reload() {
-    if (d.src === 'url') { if (addr) openUrl(addr); return; }
+    if (d.src === 'url') {
+      const cur = tabs.find((x) => x.id === act);
+      if (!cur) { if (addr) openUrl(addr); return; }
+      try { const src = pxOrigin + toPx(cur.url); setLoading({ host: hostOf(cur.url), first: false }); setTabs((ts) => ts.map((x) => (x.id === cur.id ? { ...x, src, k: x.k + 1 } : x))); } catch { /* alamat bukan http(s) */ }
+      return;
+    }
     if (d.src === 'latihan') pendingGo.current = path;
     setFrameKey((k) => k + 1);
   }
+
+  // ---------- tab & unduhan (proxy) ----------
+  const addPage = (type: string, value: string, meta: Record<string, any> = {}) => setSteps((s) => [...s, { id: uid(), type, locators: [], value, meta, name: '' }]);
+  const focusTab = (id: number) => frames.current.get(id)?.contentWindow?.postMessage({ qat: true, type: 'focus' }, '*');
+  function newTab(url: string) {
+    if (!/^https?:\/\//.test(url) || !pxOrigin) return;
+    const id = ++tabSeq.current.id, n = tabSeq.current.n++;
+    setTabs((ts) => [...ts, { id, n, src: pxOrigin + toPx(url), url, title: '', k: 0 }]);
+    setAct(id); setAddr(url); setHover('');
+    setLoading({ host: hostOf(url), first: true });
+    if (statusRef.current !== 'rec') return;
+    setSteps((s) => {
+      // Klik yang membuka tab ini ditandai, supaya baris aksinya menunggu tab baru muncul.
+      const last = s[s.length - 1];
+      const out = last?.type === 'click' ? [...s.slice(0, -1), { ...last, meta: { ...last.meta, newTab: n } }] : s;
+      return [...out, { id: uid(), type: 'switchTab', locators: [], value: String(n), meta: { newTab: true }, name: '' }];
+    });
+  }
+  function switchTab(id: number) {
+    const t = tabs.find((x) => x.id === id);
+    if (!t || id === act) return;
+    setAct(id); setAddr(t.url); setHover('');
+    focusTab(id);
+    if (status === 'rec') addPage('switchTab', String(t.n));
+  }
+  function closeTab(id: number) {
+    const ts = tabsRef.current, i = ts.findIndex((x) => x.id === id);
+    if (i < 0 || ts.length < 2) return;
+    const rest = ts.filter((x) => x.id !== id);
+    setTabs(rest);
+    const rec = statusRef.current === 'rec';
+    if (rec) addPage('closeTab', String(ts[i].n));
+    if (id !== actRef.current) return;
+    const nx = rest[Math.max(0, i - 1)];
+    setAct(nx.id); setAddr(nx.url); setHover('');
+    focusTab(nx.id);
+    if (rec) addPage('switchTab', String(nx.n));
+  }
+  function gotDownload(name: string) {
+    setDls((x) => [{ name, at: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) }, ...x].slice(0, 20));
+    setLoading(null);
+    toast(`Terunduh: ${name}`);
+    if (statusRef.current !== 'rec') return;
+    setSteps((s) => {
+      // Klik terakhir menjadi pemicu unduhan: baris aksinya menunggu event download.
+      const i = s.map((x) => x.type).lastIndexOf('click');
+      const out = i >= 0 ? s.map((x, j) => (j === i ? { ...x, meta: { ...x.meta, download: name } } : x)) : s;
+      return [...out, { id: uid(), type: 'download', locators: [], value: name, meta: {}, name: '' }];
+    });
+  }
+  tabMsgRef.current = (id, m) => {
+    if (m.type === 'nav') setTabs((ts) => ts.map((x) => (x.id === id ? { ...x, url: String(m.path) } : x)));
+    else if (m.type === 'loaded' && m.title) setTabs((ts) => ts.map((x) => (x.id === id ? { ...x, title: String(m.title).slice(0, 80) } : x)));
+    else if (m.type === 'newtab') newTab(String(m.url));
+    else if (m.type === 'closetab') closeTab(id);
+    else if (m.type === 'download') gotDownload(String(m.name).slice(0, 200));
+  };
+  useEffect(() => {
+    if (!dlOpen) return;
+    const click = (e: MouseEvent) => { if (!dlRef.current?.contains(e.target as Node)) setDlOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setDlOpen(false); };
+    document.addEventListener('mousedown', click);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', click); document.removeEventListener('keydown', esc); };
+  }, [dlOpen]);
 
   // ---------- impor ----------
   async function importFile(f: File) {
@@ -320,7 +434,7 @@ export default function RecorderPage() {
 
   // ---------- kontrol (REC-03..05) ----------
   function start() {
-    if (d.src === 'url' && !pxSrc) {
+    if (d.src === 'url' && !pxOn) {
       if (px === 'login') { toast('Masuk dulu untuk merekam situs lain.'); return; }
       if (px !== 'off') { toast('Ketik alamat situs, lalu tekan Enter.'); return; }
       if (!port.current) { toast('Proxy belum diaktifkan dan ekstensi tidak terpasang. Pakai halaman latihan atau impor proyek.'); return; }
@@ -448,15 +562,40 @@ export default function RecorderPage() {
       <div className="rgrid">
         <div>
         <section className={`browser${status === 'rec' ? ' rec' : ''}`} aria-label="Browser rekaman">
+          {d.src === 'url' && tabs.length > 1 && (
+            <div className="tabs" role="tablist" aria-label="Tab situs">
+              {tabs.map((t) => {
+                const label = t.title || hostOf(t.url);
+                return (
+                  <div key={t.id} className={`tab${t.id === act ? ' on' : ''}`}>
+                    <button role="tab" aria-selected={t.id === act} onClick={() => switchTab(t.id)} title={t.url}>{label}</button>
+                    <button className="tab-x" onClick={() => closeTab(t.id)} aria-label={`Tutup tab ${label}`} title="Tutup tab"><Icon name="x" size={13} /></button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           <div className="bbar">
-            <button className="nb" onClick={back} aria-label="Kembali" title="Kembali" disabled={d.src === 'url' && !pxSrc}><Icon name="back" size={18} /></button>
-            <button className="nb" onClick={reload} aria-label="Muat ulang" title="Muat ulang" disabled={d.src === 'url' && !pxSrc}><Icon name="reload" size={18} /></button>
+            <button className="nb" onClick={back} aria-label="Kembali" title="Kembali" disabled={d.src === 'url' && !pxOn}><Icon name="back" size={18} /></button>
+            <button className="nb" onClick={reload} aria-label="Muat ulang" title="Muat ulang" disabled={d.src === 'url' && !pxOn}><Icon name="reload" size={18} /></button>
             <form className="addr" onSubmit={openAddr}>
               <Icon name={d.src === 'url' ? 'globe' : d.src === 'impor' ? 'file' : 'lock'} size={15} />
               <input value={addr} onChange={(e) => setAddr(e.target.value)} list="recent" spellCheck={false} autoComplete="off" aria-label="Alamat halaman, tekan Enter untuk membuka" placeholder="Ketik alamat lalu Enter" />
               <datalist id="recent">{d.recent.map((r) => <option key={r} value={r} />)}</datalist>
               <button className="sr-only">Buka</button>
             </form>
+            {d.src === 'url' && dls.length > 0 && (
+              <div className="um" ref={dlRef}>
+                <button className="nb dl-btn" onClick={() => setDlOpen(!dlOpen)} aria-expanded={dlOpen} aria-label={`Unduhan, ${dls.length} file`} title="Unduhan"><Icon name="down" size={18} /><span className="dl-n" aria-hidden="true">{dls.length}</span></button>
+                {dlOpen && (
+                  <div className="um-menu dl-menu" role="dialog" aria-label="Unduhan">
+                    <p className="dl-h">Unduhan</p>
+                    <ul>{dls.map((x, i) => <li key={i}><Icon name="file" size={15} /><span>{x.name}</span><time>{x.at}</time></li>)}</ul>
+                    <p className="note">Tersimpan di folder unduhan browsermu. Saat merekam, tiap unduhan jadi langkah &ldquo;File terunduh&rdquo; untuk dicek di skrip uji.</p>
+                  </div>
+                )}
+              </div>
+            )}
             <div className="recbox" role="group" aria-label="Kontrol rekaman">
               {live ? <>
                 <span className={`rtime ${status}`}><i aria-hidden="true" /><span className="sr-only">{STATUS[status]}, </span>{mmss(d.secs)}</span>
@@ -468,9 +607,13 @@ export default function RecorderPage() {
             </div>
           </div>
           <div className="view-area">
-            {d.src === 'url' && pxSrc ? (
+            {d.src === 'url' && pxOn ? (
               // Domain proxy berbeda dari domain QAtalyst, jadi allow-same-origin aman: situs tetap tidak bisa membaca sesi QAtalyst.
-              <iframe key={`url-${frameKey}`} ref={frame} title="Situs yang direkam" src={pxSrc} sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-modals allow-downloads" onLoad={() => setLoading(null)} />
+              tabs.map((t) => (
+                <iframe key={`${t.id}-${t.k}`} hidden={t.id !== act} title={t.id === act ? 'Situs yang direkam' : `Tab ${t.title || hostOf(t.url)}`} src={t.src}
+                  ref={(el) => { if (el) frames.current.set(t.id, el); else frames.current.delete(t.id); if (t.id === act) frame.current = el; }}
+                  sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-modals allow-downloads" onLoad={() => { if (t.id === actRef.current) setLoading(null); }} />
+              ))
             ) : d.src === 'url' ? (
               <div className="center"><div className="box">
                 <div className="bugi-s"><Bugi /></div>
@@ -509,11 +652,16 @@ export default function RecorderPage() {
               // NFR-04: halaman berjalan di origin terpisah (sandbox tanpa allow-same-origin), hanya bicara lewat postMessage.
               <iframe key={`${d.src}-${frameKey}`} ref={frame} title="Halaman yang direkam" sandbox="allow-scripts allow-forms" srcDoc={frameDoc} />
             ) : <div className="center"><p className="note">Memuat halaman latihan…</p></div>}
-            {loading && d.src === 'url' && pxSrc ? <>
+            {loading && d.src === 'url' && pxOn ? <>
               <div className="pbar" role="progressbar" aria-label={`Memuat ${loading.host}`}><i /></div>
-              {loading.first && <div className="center pload"><div className="box">
-                <p className="ld-text">Memuat {loading.host}…</p>
-                <p className="note">{slow ? 'Situsnya lambat menjawab. Ditunggu sampai 25 detik.' : 'Halaman diambil lewat server QAtalyst, lalu recorder dipasang.'}</p>
+              {loading.first && <div className="center pload"><div className="ld-box">
+                {/* Loader yang sama dengan pindah halaman di aplikasi, tapi hanya di dalam kotak agar panel tetap bisa dipakai. */}
+                <div className="ld-ring">
+                  <svg className="spin" viewBox="0 0 108 108" aria-hidden="true"><circle cx="54" cy="54" r="47" fill="none" stroke="var(--leaf)" strokeWidth="7" /><circle cx="54" cy="54" r="47" fill="none" stroke="var(--orange)" strokeWidth="7" strokeLinecap="round" strokeDasharray="80 220" /></svg>
+                  <Logo size={52} />
+                </div>
+                <span className="ld-text">Memuat {loading.host}…</span>
+                <span className="note">{slow ? 'Situsnya lambat menjawab. Ditunggu sampai 25 detik.' : 'Halaman diambil lewat server QAtalyst, lalu recorder dipasang.'}</span>
               </div></div>}
               <div className="sbar" role="status">{slow ? `Masih menunggu ${loading.host}…` : `Memuat ${loading.host}…`}</div>
             </> : live && <div className="sbar" aria-hidden="true">{hoverText}</div>}
@@ -541,7 +689,16 @@ export default function RecorderPage() {
             {d.steps.length ? (
               <ol className="lst">
                 {d.steps.map((s) => {
-                  if (!s.locators.length) return <li key={s.id} className="go-row"><Icon name="globe" size={15} />Buka {s.value}</li>;
+                  if (!s.locators.length) {
+                    const al = s.type !== 'goto' && d.showAct && isCode(d.fmt) ? actionLine(d.fmt, s) : null;
+                    return (
+                      <li key={s.id} className="go-row">
+                        <Icon name={s.type === 'download' ? 'down' : s.type === 'goto' ? 'globe' : 'file'} size={15} /><span>{pageText(s)}</span>
+                        {s.type !== 'goto' && <button className="ibtn go-x" onClick={() => setSteps((x) => x.filter((y) => y.id !== s.id))} aria-label={`Hapus langkah ${pageText(s)}`}><Icon name="x" size={14} /></button>}
+                        {al && <code className="act">{al}</code>}
+                      </li>
+                    );
+                  }
                   n += 1;
                   const sl = stepLocator(d.fmt, s);
                   const opts = s.locators.map((l, j) => ({ j, t: formatLocator(d.fmt, l) })).filter((o) => o.t != null);
@@ -553,8 +710,8 @@ export default function RecorderPage() {
                       <span className="it-n">{n}</span>
                       <div>
                         <div className="it-h">{ACT[s.type] ?? s.type} <input className="el" value={s.name} onChange={(e) => editStep(s.id, { name: e.target.value })} maxLength={60} placeholder="Beri nama" title="Ubah nama elemen" aria-label={`Nama elemen langkah ${n}`} />
-                          {(s.type === 'fill' || s.type === 'select') && !s.meta?.masked && <span className="val" title={s.value ?? ''}>“{s.value}”</span>}
-                          {s.meta?.masked && <span className="tag">rahasia</span>}
+                          {(s.type === 'fill' || s.type === 'select') && <span className="val" title={s.meta?.masked ? 'Nilai asli tidak dicatat. Isi lewat variabel lingkungan saat tes dijalankan.' : s.value ?? ''}>“{s.value}”</span>}
+                          {s.meta?.masked && <span className="tag" title="Nilai asli tidak pernah dikirim keluar halaman">rahasia</span>}
                           {sl?.locator.dup && <span className="tag warn">tidak unik</span>}
                         </div>
                         <code>{sl?.text ?? 'Tidak tersedia di format ini'}</code>

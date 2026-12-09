@@ -186,7 +186,8 @@ export function recorderScript(io) {
     if (isTextField(el) || el.tagName === 'SELECT' || el.tagName === 'OPTION') return;
     if (el.tagName === 'INPUT' && ['checkbox', 'radio', 'file'].includes(el.type)) return;
     if (el.tagName === 'LABEL' && el.control && ['checkbox', 'radio', 'file'].includes(el.control.type)) return;
-    if (a && a.hasAttribute('download')) { e.preventDefault(); step('click', el, null, { download: a.getAttribute('download') || a.getAttribute('href').split('/').pop() }); return; }
+    // Di halaman latihan unduhan dibatalkan (sandbox tanpa izin unduh); di situs sungguhan file tetap diunduh.
+    if (a && a.hasAttribute('download')) { if (!io) e.preventDefault(); step('click', el, null, { download: a.getAttribute('download') || a.getAttribute('href').split('/').pop() }); return; }
     step('click', el);
   }, true);
 

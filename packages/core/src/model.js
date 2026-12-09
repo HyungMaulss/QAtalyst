@@ -2,7 +2,7 @@
 // { type, locators: [{ kind, value, name?, score }], sel, value, meta }
 // kind: testid | role (value=role, name=nama aksesibel) | label | placeholder | text | css | xpath
 // type: goto | click | fill | press | select | check | uncheck | hover | upload
-//       | switchTab (value=index tab, meta.newTab) | download (value=nama file)
+//       | switchTab (value=index tab, meta.newTab) | closeTab (value=index tab) | download (value=nama file)
 //       | assertText | assertVisible | assertEnabled | assertValue | assertUrl | assertTitle | assertCount
 
 export const FRAMEWORKS = {
@@ -12,12 +12,12 @@ export const FRAMEWORKS = {
 };
 
 export const STEP_TYPES = [
-  'goto', 'click', 'fill', 'press', 'select', 'check', 'uncheck', 'hover', 'upload', 'switchTab', 'download',
+  'goto', 'click', 'fill', 'press', 'select', 'check', 'uncheck', 'hover', 'upload', 'switchTab', 'closeTab', 'download',
   'assertText', 'assertVisible', 'assertEnabled', 'assertValue', 'assertUrl', 'assertTitle', 'assertCount',
 ];
 
 // Langkah yang tidak butuh elemen.
-export const PAGE_LEVEL = new Set(['goto', 'switchTab', 'download', 'assertUrl', 'assertTitle']);
+export const PAGE_LEVEL = new Set(['goto', 'switchTab', 'closeTab', 'download', 'assertUrl', 'assertTitle']);
 
 export const WEAK_SCORE = 60;
 
@@ -59,6 +59,7 @@ export function describeStep(s) {
   switch (s.type) {
     case 'goto': return `Buka ${v}`;
     case 'switchTab': return s.meta?.newTab ? `Pindah ke tab baru #${v}` : `Pindah ke tab #${v}`;
+    case 'closeTab': return `Tutup tab #${v}`;
     case 'download': return `Cek file terunduh: ${v}`;
     case 'fill': return `Isi ${l} dengan ${envRef(v) ? `\${${envRef(v)}}` : `"${v}"`}`;
     case 'press': return `Tekan ${v} di ${l}`;
