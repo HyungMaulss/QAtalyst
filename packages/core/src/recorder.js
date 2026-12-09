@@ -127,6 +127,7 @@ export function recorderScript(io) {
     post({ type: 'step', step: { type, locators: el ? locators(el) : [], value: value ?? null, meta: meta || {}, name: el ? describe(el) : '' } });
   }
   function emitFill(el) {
+    if (mode !== 'rec') return; // jangan tandai tercatat saat idle/jeda, supaya isian yang sama tetap tercatat nanti
     const v = valueOf(el);
     if (filled.get(el) === v) return;
     filled.set(el, v);
@@ -197,6 +198,15 @@ export function recorderScript(io) {
     else if (el.type === 'file') step('upload', el, [...el.files].map((f) => f.name).join(', '));
     else if (isTextField(el)) emitFill(el);
   }, true);
+  // change tidak menembus shadow DOM dan tidak terjadi di contenteditable; focusout menembus keduanya.
+  document.addEventListener('focusout', (e) => {
+    const el = e.composedPath ? e.composedPath()[0] : e.target;
+    if (el?.nodeType === 1 && isTextField(el) && pending(el)) emitFill(el);
+  }, true);
+  // Isian terakhir sebelum klik di luar kotak (Jeda/Selesai) atau sebelum halaman pindah tanpa blur (submit otomatis).
+  const flush = () => { const a = document.activeElement; if (a && isTextField(a) && pending(a)) emitFill(a); };
+  window.addEventListener('blur', flush);
+  window.addEventListener('pagehide', flush);
 
   document.addEventListener('keydown', (e) => {
     if (!e.isTrusted) return;
@@ -211,7 +221,8 @@ export function recorderScript(io) {
   if (!io) document.addEventListener('submit', (e) => e.preventDefault(), true);
 
   const onCmd = (m) => {
-    if (m.type === 'mode') { mode = m.mode; if (mode !== 'rec' && mode !== 'inspect') clearHl(); }
+    // Saat berhenti merekam, isian terakhir yang belum di-blur (mis. Alt+Shift+S) dicatat dulu.
+    if (m.type === 'mode') { if (mode === 'rec' && m.mode !== 'rec') flush(); mode = m.mode; if (mode !== 'rec' && mode !== 'inspect') clearHl(); }
     if (m.type === 'back') history.back();
     if (m.type === 'go') location.hash = m.path;
   };

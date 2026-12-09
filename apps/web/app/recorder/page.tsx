@@ -20,6 +20,7 @@ const MAX_ZIP = 20 * 1048576;
 // ID tetap dari kunci publik di apps/extension/build.mjs; ganti lewat env bila ekstensi terbit di Chrome Web Store.
 const EXT_ID = process.env.NEXT_PUBLIC_EXTENSION_ID || 'hdlbpapabndbijgmdhpaldecafkhfofm';
 const DEF: Draft = { name: 'Sesi baru', src: 'latihan', steps: [], fmt: 'pw', showAct: false, recent: [], secs: 0, savedId: null, url: '' };
+const hostOf = (u: string) => { try { return new URL(u).host; } catch { return u; } };
 const ACT: Record<string, string> = { click: 'Klik', fill: 'Isi', press: 'Tekan', select: 'Pilih', check: 'Centang', uncheck: 'Hapus centang', upload: 'Unggah', hover: 'Arahkan', assertText: 'Pastikan teks', assertVisible: 'Pastikan tampil', assertValue: 'Pastikan nilai' };
 const STATUS: Record<Status, string> = { siap: 'Siap', rec: 'Merekam', pause: 'Dijeda', done: 'Selesai' };
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -77,6 +78,9 @@ export default function RecorderPage() {
   // Proxy recorder: 'ok' = situs dibuka di kotak ini; 'off' = belum diaktifkan admin (pakai ekstensi).
   const [px, setPx] = useState<'cek' | 'ok' | 'off' | 'login' | 'inactive'>('cek');
   const [pxSrc, setPxSrc] = useState('');
+  // Proxy sedang mengambil halaman: first = kotak masih kosong (situs baru dibuka).
+  const [loading, setLoading] = useState<{ host: string; first: boolean } | null>(null);
+  const [slow, setSlow] = useState(false);
   const undo = useRef<Step[][]>([]);
   const frame = useRef<HTMLIFrameElement>(null);
   const pendingGo = useRef<string | null>('/login');
@@ -134,7 +138,8 @@ export default function RecorderPage() {
       if (m.type === 'ready') {
         post({ type: 'mode', mode: modeOf(statusRef.current) });
         if (pendingGo.current && dRef.current.src === 'latihan') { post({ type: 'go', path: pendingGo.current }); pendingGo.current = null; }
-      } else if (m.type === 'step' && statusRef.current === 'rec') {
+      } else if (m.type === 'step') {
+        // Halaman hanya mengirim langkah saat mode rec; isian terakhir bisa tiba sesaat setelah Jeda/Selesai ditekan.
         setSteps((s) => [...s, { id: uid(), ...m.step }]);
         requestAnimationFrame(() => listEnd.current?.scrollIntoView({ block: 'nearest' }));
       } else if (m.type === 'key') {
@@ -147,6 +152,10 @@ export default function RecorderPage() {
         toast('Tab rekaman tertutup. Tekan Enter di kolom alamat untuk membukanya lagi.');
       } else if (m.type === 'error') {
         toast(String(m.text));
+      } else if (m.type === 'loading') {
+        setLoading((l) => l ?? { host: hostOf(dRef.current.url), first: false });
+      } else if (m.type === 'loaded') {
+        setLoading(null);
       } else if (m.type === 'nav') {
         if (dRef.current.src === 'url') { setAddr(String(m.path)); patch({ url: String(m.path) }); }
         else if (dRef.current.src === 'latihan') { setPath(m.path); setAddr(PRACTICE + (m.path === '/' ? '/login' : m.path)); }
@@ -202,6 +211,7 @@ export default function RecorderPage() {
     const t = await getPx();
     if (!t) return false;
     setPxSrc(`${t.origin}/__qat/start?t=${encodeURIComponent(t.token)}&u=${encodeURIComponent(url)}`);
+    setLoading({ host: hostOf(url), first: true });
     setFrameKey((k) => k + 1);
     return true;
   }, [getPx]);
@@ -210,6 +220,14 @@ export default function RecorderPage() {
     if (!loaded || d.src !== 'url' || px !== 'cek') return;
     if (dRef.current.url) openUrl(dRef.current.url); else getPx();
   }, [loaded, d.src, px, openUrl, getPx]);
+  useEffect(() => {
+    setSlow(false);
+    if (!loading) return;
+    const a = setTimeout(() => setSlow(true), 8000);
+    // shortcut: unduhan dari server juga memicu 'loading' tanpa halaman baru; batas 30 dtk menutupnya (proxy sendiri menyerah di 25 dtk).
+    const b = setTimeout(() => setLoading(null), 30000);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, [loading]);
   // Pesan berkala menjaga service worker ekstensi tetap hidup selama halaman ini terbuka.
   useEffect(() => {
     if (ext !== 'ada') return;
@@ -317,9 +335,12 @@ export default function RecorderPage() {
   function pause() { setStatus('pause'); setHover(''); bugiSay('Dijeda. Halaman tetap bisa dipakai, aksi tidak dicatat.'); }
   function stop() {
     setStatus('done'); setHover('');
-    const n = d.steps.filter((s) => s.locators.length).length;
-    toast(`Selesai. ${n} locator siap disalin.`);
-    bugiSay(n ? 'Selesai. Salin satu-satu atau semua sekaligus.' : 'Belum ada langkah. Tekan Rekam lagi kalau mau lanjut.');
+    // Dihitung sedikit belakangan: isian terakhir di halaman baru dikirim setelah mode berhenti.
+    setTimeout(() => {
+      const n = dRef.current.steps.filter((s) => s.locators.length).length;
+      toast(`Selesai. ${n} locator siap disalin.`);
+      bugiSay(n ? 'Selesai. Salin satu-satu atau semua sekaligus.' : 'Belum ada langkah. Tekan Rekam lagi kalau mau lanjut.');
+    }, 200);
   }
   // REC-10: Alt+Shift+R/P/S. Saat fokus di iframe, recorder meneruskannya lewat pesan 'key'.
   keyRef.current = (k) => {
@@ -449,7 +470,7 @@ export default function RecorderPage() {
           <div className="view-area">
             {d.src === 'url' && pxSrc ? (
               // Domain proxy berbeda dari domain QAtalyst, jadi allow-same-origin aman: situs tetap tidak bisa membaca sesi QAtalyst.
-              <iframe key={`url-${frameKey}`} ref={frame} title="Situs yang direkam" src={pxSrc} sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-modals allow-downloads" />
+              <iframe key={`url-${frameKey}`} ref={frame} title="Situs yang direkam" src={pxSrc} sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-modals allow-downloads" onLoad={() => setLoading(null)} />
             ) : d.src === 'url' ? (
               <div className="center"><div className="box">
                 <div className="bugi-s"><Bugi /></div>
@@ -488,7 +509,14 @@ export default function RecorderPage() {
               // NFR-04: halaman berjalan di origin terpisah (sandbox tanpa allow-same-origin), hanya bicara lewat postMessage.
               <iframe key={`${d.src}-${frameKey}`} ref={frame} title="Halaman yang direkam" sandbox="allow-scripts allow-forms" srcDoc={frameDoc} />
             ) : <div className="center"><p className="note">Memuat halaman latihan…</p></div>}
-            {live && <div className="sbar" aria-hidden="true">{hoverText}</div>}
+            {loading && d.src === 'url' && pxSrc ? <>
+              <div className="pbar" role="progressbar" aria-label={`Memuat ${loading.host}`}><i /></div>
+              {loading.first && <div className="center pload"><div className="box">
+                <p className="ld-text">Memuat {loading.host}…</p>
+                <p className="note">{slow ? 'Situsnya lambat menjawab. Ditunggu sampai 25 detik.' : 'Halaman diambil lewat server QAtalyst, lalu recorder dipasang.'}</p>
+              </div></div>}
+              <div className="sbar" role="status">{slow ? `Masih menunggu ${loading.host}…` : `Memuat ${loading.host}…`}</div>
+            </> : live && <div className="sbar" aria-hidden="true">{hoverText}</div>}
           </div>
         </section>
         <Buddy first="Pilih sumber, tekan Rekam, lalu klik di halaman." />
@@ -525,6 +553,7 @@ export default function RecorderPage() {
                       <span className="it-n">{n}</span>
                       <div>
                         <div className="it-h">{ACT[s.type] ?? s.type} <input className="el" value={s.name} onChange={(e) => editStep(s.id, { name: e.target.value })} maxLength={60} placeholder="Beri nama" title="Ubah nama elemen" aria-label={`Nama elemen langkah ${n}`} />
+                          {(s.type === 'fill' || s.type === 'select') && !s.meta?.masked && <span className="val" title={s.value ?? ''}>“{s.value}”</span>}
                           {s.meta?.masked && <span className="tag">rahasia</span>}
                           {sl?.locator.dup && <span className="tag warn">tidak unik</span>}
                         </div>

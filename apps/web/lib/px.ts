@@ -88,6 +88,8 @@ var cd=Object.getOwnPropertyDescriptor(Document.prototype,'cookie');if(cd&&cd.se
 if(navigator.serviceWorker)navigator.serviceWorker.register=function(){return Promise.reject(new Error('Service worker dimatikan di recorder'))};
 ['pushState','replaceState'].forEach(function(k){var o=history[k];history[k]=function(s,t,u){var r=o.call(this,s,t,u==null?u:map(u));say({type:'nav',path:real()});return r}});
 addEventListener('popstate',function(){say({type:'nav',path:real()})});
+addEventListener('beforeunload',function(){say({type:'loading'})});
+document.addEventListener('DOMContentLoaded',function(){say({type:'loaded'})});
 // Dipetakan saat event selesai (bubble di window), jadi recorder dan router situs tetap melihat href asli.
 function fix(el,attr){var v=el.getAttribute(attr);if(v==null)return;var m=map(v);if(m!==v){el.setAttribute(attr,m);setTimeout(function(){el.setAttribute(attr,v)})}if(el.target&&el.target!=='_self'){var t=el.target;el.target='_self';setTimeout(function(){el.target=t})}}
 addEventListener('click',function(e){if(e.defaultPrevented)return;var a=e.target&&e.target.closest&&e.target.closest('a[href],area[href]');if(a)fix(a,'href')});
