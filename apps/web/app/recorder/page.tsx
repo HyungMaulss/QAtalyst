@@ -43,6 +43,12 @@ const pageText = (s: Step) => {
 const ACT: Record<string, string> = { click: 'Klik', fill: 'Isi', press: 'Tekan', select: 'Pilih', check: 'Centang', uncheck: 'Hapus centang', upload: 'Unggah', hover: 'Arahkan', assertText: 'Pastikan teks', assertVisible: 'Pastikan tampil', assertValue: 'Pastikan nilai' };
 const STATUS: Record<Status, string> = { siap: 'Siap', rec: 'Merekam', pause: 'Dijeda', done: 'Selesai' };
 const uid = () => Math.random().toString(36).slice(2, 10);
+// Gulir di dalam daftar saja, supaya halaman tidak melompat menjauh dari situs yang sedang direkam.
+const showInList = (el: HTMLElement | null) => {
+  const pb = el?.closest('.pb') as HTMLElement | null;
+  if (!el || !pb || pb.scrollHeight <= pb.clientHeight) return;
+  pb.scrollTo({ top: el.offsetTop - pb.clientHeight / 2 + el.offsetHeight / 2, behavior: 'smooth' });
+};
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 const isCode = (f: string) => f !== 'css' && f !== 'xp';
 const MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', svg: 'image/svg+xml', webp: 'image/webp', ico: 'image/x-icon' };
@@ -202,7 +208,7 @@ export default function RecorderPage() {
         // Halaman hanya mengirim langkah saat mode rec; isian terakhir bisa tiba sesaat setelah Jeda/Selesai ditekan.
         const tn = dRef.current.src === 'url' ? tabsRef.current.find((x) => x.id === actRef.current)?.n ?? 0 : 0;
         setSteps((s) => [...s, { id: uid(), ...m.step, meta: tn ? { ...m.step.meta, tab: tn } : m.step.meta }]);
-        requestAnimationFrame(() => listEnd.current?.scrollIntoView({ block: 'nearest' }));
+        requestAnimationFrame(() => showInList(listEnd.current));
       } else if (m.type === 'key') {
         keyRef.current(m.key);
       } else if (m.type === 'hover') {
@@ -518,7 +524,7 @@ export default function RecorderPage() {
     for (let i = 0; i < list.length && !runStop.current; i++) {
       const st = list[i];
       setRunRes((r) => ({ ...r, [st.id]: 'now' }));
-      requestAnimationFrame(() => document.getElementById('st-' + st.id)?.scrollIntoView({ block: 'nearest' }));
+      requestAnimationFrame(() => showInList(document.getElementById('st-' + st.id)));
       let r: RunRes;
       try { r = await runOne(st, vars, fresh); } catch (e: any) { r = { ok: false, msg: String(e?.message ?? e) }; }
       if (st.type === 'goto') fresh = false;
@@ -645,6 +651,10 @@ export default function RecorderPage() {
   // ---------- ukuran layar ----------
   const fixed = d.vp !== 'fit';
   const [vw, vh] = fixed ? viewportOf(d.vp) : [box.w, box.h];
+  // Desktop/tablet butuh kotak lebar: daftar locator pindah ke bawah.
+  const stack = fixed && vw >= 768;
+  // Tinggi kotak mengikuti rasio layar yang dipilih (dibatasi 80% tinggi jendela).
+  const areaH = fixed && box.w ? `clamp(360px, ${Math.round(((box.w - 24) * vh) / vw + 24)}px, 80vh)` : undefined;
   const scale = !fixed ? 1 : zoom || (box.w && vw && vh ? Math.max(0.1, Math.min(1, (box.w - 24) / vw, (box.h - 24) / vh)) : 1); // 24 = padding .vp-scroll
   // Situs dirender pada lebar asli lalu diperkecil, jadi media query-nya sama dengan browser biasa.
   const stage = (kids: React.ReactNode) => (fixed ? (
@@ -741,7 +751,7 @@ export default function RecorderPage() {
   let n = 0;
 
   return (
-    <main className="wrap page">
+    <main className={`wrap page${stack ? ' rec-wide' : ''}`}>
       <div className="page-head">
         <h1>Recorder</h1>
         <div className="seg" role="tablist" aria-label="Sumber rekaman">
@@ -750,7 +760,7 @@ export default function RecorderPage() {
           ))}
         </div>
       </div>
-      <div className="rgrid">
+      <div className={`rgrid${stack ? ' stack' : ''}`}>
         <div>
         <section className={`browser${status === 'rec' ? ' rec' : ''}`} aria-label="Browser rekaman">
           {d.src === 'url' && tabs.length > 1 && (
@@ -815,6 +825,9 @@ export default function RecorderPage() {
                 </div>
               )}
             </div>
+            {stack && rows.length > 0 && (
+              <button className="lc-jump" onClick={() => document.getElementById('locator')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} title="Lihat daftar locator di bawah">{rows.length} locator</button>
+            )}
             <div className="recbox" role="group" aria-label="Kontrol rekaman">
               {live ? <>
                 <span className={`rtime ${status}`}><i aria-hidden="true" /><span className="sr-only">{STATUS[status]}, </span>{mmss(d.secs)}</span>
@@ -831,7 +844,7 @@ export default function RecorderPage() {
               </>}
             </div>
           </div>
-          <div className="view-area" ref={areaRef}>
+          <div className="view-area" ref={areaRef} style={{ height: areaH }}>
             {d.src === 'url' && pxOn ? (
               // Domain proxy berbeda dari domain QAtalyst, jadi allow-same-origin aman: situs tetap tidak bisa membaca sesi QAtalyst.
               stage(tabs.map((t) => (
@@ -908,7 +921,7 @@ export default function RecorderPage() {
         <Buddy first="Pilih sumber, tekan Rekam, lalu klik di halaman." />
         </div>
 
-        <section className="panel" aria-label="Locator">
+        <section className="panel" id="locator" aria-label="Locator">
           <div className="ph">
             <div className="ph-top">
               <h2>Locator{rows.length > 0 && <span className="cnt">{rows.length}</span>}</h2>

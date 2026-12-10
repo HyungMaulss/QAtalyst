@@ -180,6 +180,24 @@ svg.bugi.wave .b-arm { animation: wave .7s ease-in-out 2; }
 .vp-zoom { display: flex; margin: 8px 4px 0; }
 .um-menu .vp-zoom button { flex: 1; justify-content: center; width: auto; min-height: 34px; padding: 0 6px; font-size: 13.5px; }
 .um-menu .vp-zoom button[aria-pressed='true'] { background: var(--forest); color: var(--mint); }
+/* Layar lebar (desktop/tablet): browser selebar halaman, daftar locator di bawahnya */
+.page.rec-wide { max-width: 1640px; }
+.rgrid.stack { grid-template-columns: minmax(0, 1fr); }
+.rgrid.stack .panel { position: static; max-height: none; }
+.rgrid.stack .ph { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; }
+.rgrid.stack .ph-top { flex: 0 1 auto; gap: 14px; }
+.rgrid.stack .ph label.f { flex: 1 1 260px; max-width: 420px; }
+.rgrid.stack .ph-tools { flex: 1 1 auto; justify-content: flex-end; }
+.rgrid.stack .ph-tools .chk { margin-right: 0; }
+.rgrid.stack .pb { position: relative; max-height: 440px; }
+.rgrid.stack .lst { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); align-items: start; }
+.rgrid.stack .panel .empty .bugi-s { display: none; }
+.pb { position: relative; }
+.rgrid.stack .lst .go-row { grid-column: 1 / -1; }
+.lc-jump { flex: none; min-height: 34px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--mint); color: var(--forest); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lc-jump:hover { border-color: var(--forest); }
+#locator { scroll-margin-top: 86px; }
+@media (max-width: 640px) { .lc-jump { display: none; } }
 .vp-menu .note { font-size: 12.5px; padding: 8px 4px 2px; }
 @media (max-width: 640px) { .vp-lbl { display: none; } .vp-btn { width: 40px; padding: 0; border-radius: 50%; } }
 /* Putar ulang */
