@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase/client';
 import { Icon, Logo } from '@/components/icons';
 import { Bugi, Buddy, bugiSay } from '@/components/Bugi';
 import { copyText, download, logActivity, toast, withLoad } from '@/components/ui';
+import './recorder.css';
 
 type Loc = { kind: string; value: string; name?: string; score: number; dup?: boolean };
 type Step = { id: string; type: string; locators: Loc[]; value: string | null; meta: Record<string, any>; name: string; sel?: number };
@@ -783,7 +784,7 @@ export default function RecorderPage() {
               <Icon name={d.src === 'url' ? 'globe' : d.src === 'impor' ? 'file' : 'lock'} size={15} />
               <input value={addr} onChange={(e) => setAddr(e.target.value)} list="recent" spellCheck={false} autoComplete="off" aria-label="Alamat halaman, tekan Enter untuk membuka" placeholder="Ketik alamat lalu Enter" />
               <datalist id="recent">{d.recent.map((r) => <option key={r} value={r} />)}</datalist>
-              <button className="sr-only">Buka</button>
+              <button className="sr-only" tabIndex={-1}>Buka</button>
             </form>
             {d.src === 'url' && dls.length > 0 && (
               <div className="um" ref={dlRef}>
@@ -881,7 +882,7 @@ export default function RecorderPage() {
               <div className="center">
                 <div className={`drop${over ? ' over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files[0]; if (f) importFile(f); }}>
                   <Icon name="up" size={28} />
-                  <h2 style={{ fontSize: 20 }}>Impor proyek</h2>
+                  <h2>Impor proyek</h2>
                   <p className="note">Sesi QAtalyst (.json) atau build web statis (.zip berisi index.html, maks. 20 MB). File dibaca di browser, tidak diunggah.</p>
                   <button className="btn dark sm" onClick={() => fileIn.current?.click()}>Pilih file</button>
                 </div>
@@ -908,14 +909,14 @@ export default function RecorderPage() {
               {loading.first && <div className="center pload"><div className="ld-box">
                 {/* Loader yang sama dengan pindah halaman di aplikasi, tapi hanya di dalam kotak agar panel tetap bisa dipakai. */}
                 <div className="ld-ring">
-                  <svg className="spin" viewBox="0 0 108 108" aria-hidden="true"><circle cx="54" cy="54" r="47" fill="none" stroke="var(--leaf)" strokeWidth="7" /><circle cx="54" cy="54" r="47" fill="none" stroke="var(--orange)" strokeWidth="7" strokeLinecap="round" strokeDasharray="80 220" /></svg>
+                  <svg className="spin" viewBox="0 0 108 108" aria-hidden="true"><circle cx="54" cy="54" r="47" fill="none" stroke="var(--color-rule)" strokeWidth="7" /><circle cx="54" cy="54" r="47" fill="none" stroke="var(--color-accent)" strokeWidth="7" strokeLinecap="round" strokeDasharray="80 220" /></svg>
                   <Logo size={52} />
                 </div>
                 <span className="ld-text">Memuat {loading.host}…</span>
                 <span className="note">{slow ? 'Situsnya lambat menjawab. Ditunggu sampai 25 detik.' : 'Halaman diambil lewat server QAtalyst, lalu recorder dipasang.'}</span>
               </div></div>}
               <div className="sbar" role="status">{slow ? `Masih menunggu ${loading.host}…` : `Memuat ${loading.host}…`}</div>
-            </> : running ? <div className="sbar" aria-hidden="true">Putar ulang · langkah {Object.keys(runRes).length} dari {d.steps.length}</div> : live && <div className="sbar" aria-hidden="true">{hoverText}</div>}
+            </> : running ? <div className="sbar" aria-hidden="true">Putar ulang, langkah {Object.keys(runRes).length} dari {d.steps.length}</div> : live && <div className="sbar" aria-hidden="true">{hoverText}</div>}
           </div>
         </section>
         <Buddy first="Pilih sumber, tekan Rekam, lalu klik di halaman." />

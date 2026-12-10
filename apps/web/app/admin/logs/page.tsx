@@ -6,7 +6,7 @@ import { download, ErrorNote, fmtDate, Pending, toast, useLoad, withLoad } from 
 type Tab = 'audit' | 'activity';
 const ACTS: Record<string, string> = { INSERT: 'Tambah', UPDATE: 'Ubah', DELETE: 'Hapus', create: 'Buat akun', reset_password: 'Reset kata sandi', login: 'Masuk', logout: 'Keluar', save: 'Simpan sesi', delete: 'Hapus sesi', delete_account: 'Hapus akun' };
 const TABLES: Record<string, string> = { 'auth.users': 'Akun login', profiles: 'Profil', menus: 'Menu', settings: 'Pengaturan' };
-const short = (v: unknown) => { const t = typeof v === 'string' ? v : JSON.stringify(v) ?? '–'; return t.length > 48 ? t.slice(0, 47) + '…' : t; };
+const short = (v: unknown) => { const t = typeof v === 'string' ? v : JSON.stringify(v) ?? 'kosong'; return t.length > 48 ? t.slice(0, 47) + '…' : t; };
 const csvCell = (v: unknown) => `"${String(typeof v === 'object' && v !== null ? JSON.stringify(v) : v ?? '').replace(/"/g, '""')}"`;
 
 export default function Logs() {
@@ -55,7 +55,7 @@ export default function Logs() {
           <button role="tab" aria-selected={tab === 'audit'} onClick={() => { setTab('audit'); set({ what: '' }); }}>Audit admin</button>
           <button role="tab" aria-selected={tab === 'activity'} onClick={() => { setTab('activity'); set({ what: '' }); }}>Aktivitas pengguna</button>
         </div>
-        {!logs.loading && <span className="note">{rows.length === 500 ? '500 entri terbaru' : `${rows.length} entri`}</span>}
+        {!logs.loading && <span className="note" role="status">{rows.length === 500 ? '500 entri terbaru' : `${rows.length} entri`}</span>}
         <button className="btn ghost sm" onClick={exportCsv} disabled={!rows.length}>Unduh CSV</button>
       </div>
       <div className="lfilters">
@@ -72,13 +72,13 @@ export default function Logs() {
       </div>
       <ErrorNote error={logs.error} retry={logs.reload} />
       <div className="table-wrap">
-        {logs.loading ? <Pending pad text="Memuat log…" /> : !rows.length ? <p className="note" style={{ padding: 16 }}>{filtered ? 'Tidak ada log yang cocok dengan filter ini.' : 'Belum ada log.'} Log disimpan {keep} hari.</p> : (
+        {logs.loading ? <Pending pad text="Memuat log…" /> : !rows.length ? <p className="note tnote">{filtered ? 'Tidak ada log yang cocok dengan filter ini.' : 'Belum ada log.'} Log disimpan {keep} hari.</p> : (
           <table className="rtable logt">
             <thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>{tab === 'audit' ? 'Perubahan' : 'Detail'}</th></tr></thead>
             <tbody>{rows.map((l) => (
               <tr key={l.id}>
-                <td data-label="Waktu" className="note nowrap">{fmtDate(l.at)}</td>
-                <td data-label="Pengguna">{email(l.user_id)}</td>
+                <td data-label="Waktu" className="note nowrap mono">{fmtDate(l.at)}</td>
+                <td data-label="Pengguna" className="mono">{email(l.user_id)}</td>
                 <td data-label="Aksi"><span className="act">{ACTS[l.action] ?? l.action}</span>{tab === 'audit' && <span className="tag">{TABLES[l.table_name] ?? l.table_name}</span>}</td>
                 <td className="wide">{tab === 'audit' ? <Changes l={l} /> : <KeyVals o={l.detail} />}</td>
               </tr>
@@ -113,7 +113,7 @@ function Changes({ l }: { l: any }) {
 
 function KeyVals({ o }: { o: any }) {
   const ents = Object.entries(o ?? {});
-  return ents.length ? <span className="chg">{ents.map(([k, v]) => <span key={k}><code>{k}</code> {short(v)}</span>)}</span> : <span className="note">–</span>;
+  return ents.length ? <span className="chg">{ents.map(([k, v]) => <span key={k}><code>{k}</code> {short(v)}</span>)}</span> : <span className="note">Tidak ada detail</span>;
 }
 
 // Hanya kolom yang berubah: { kolom: [sebelum, sesudah] }

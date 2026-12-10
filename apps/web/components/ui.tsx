@@ -37,7 +37,7 @@ export function usePendingLoad(pending: boolean, label: string, detail?: string)
 
 // Pengganti teks "Memuat…" di dalam halaman (daftar, tabel).
 export function Pending({ text, pad }: { text: string; pad?: boolean }) {
-  return <p className="pending" role="status" style={pad ? { padding: 16 } : undefined}><svg className="spin" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="var(--leaf)" strokeWidth="3" /><circle cx="10" cy="10" r="8" fill="none" stroke="var(--orange)" strokeWidth="3" strokeLinecap="round" strokeDasharray="14 40" /></svg>{text}</p>;
+  return <p className="pending" role="status" style={pad ? { padding: 16 } : undefined}><svg className="spin" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="var(--color-rule)" strokeWidth="3" /><circle cx="10" cy="10" r="8" fill="none" stroke="var(--color-accent)" strokeWidth="3" strokeLinecap="round" strokeDasharray="14 40" /></svg>{text}</p>;
 }
 
 // ---------- Toast ----------
@@ -117,7 +117,7 @@ export function Feedback() {
       <div ref={box} className={`loader${on ? ' on' : ''}`} role="status" aria-live="polite" aria-hidden={!on} tabIndex={-1}>
         <div className="ld-box">
           <div className="ld-ring">
-            <svg className="spin" viewBox="0 0 108 108" aria-hidden="true"><circle cx="54" cy="54" r="47" fill="none" stroke="var(--leaf)" strokeWidth="7" /><circle cx="54" cy="54" r="47" fill="none" stroke="var(--orange)" strokeWidth="7" strokeLinecap="round" strokeDasharray="80 220" /></svg>
+            <svg className="spin" viewBox="0 0 108 108" aria-hidden="true"><circle cx="54" cy="54" r="47" fill="none" stroke="var(--color-rule)" strokeWidth="7" /><circle cx="54" cy="54" r="47" fill="none" stroke="var(--color-accent)" strokeWidth="7" strokeLinecap="round" strokeDasharray="80 220" /></svg>
             <Logo size={52} />
           </div>
           <span className="ld-text">{/…$/.test(info.label) ? info.label : info.label + '…'}</span>
@@ -129,7 +129,7 @@ export function Feedback() {
               <span className="note">Belum ada jawaban dari server. Koneksi mungkin terputus.</span>
               <div className="row" style={{ justifyContent: 'center' }}>
                 <button className="btn dark sm" onClick={() => location.reload()}>Muat ulang</button>
-                <button className="btn soft sm" onClick={() => setHidden(true)}>Sembunyikan, tetap tunggu</button>
+                <button className="btn soft sm" onClick={() => setHidden(true)}>Tetap tunggu</button>
               </div>
             </div>
           )}

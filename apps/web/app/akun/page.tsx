@@ -13,14 +13,15 @@ export default async function Akun() {
   ]);
   const since = p?.created_at ? new Date(p.created_at).toLocaleDateString('id-ID', { dateStyle: 'long' }) : null;
   return (
-    <main className="wrap page" style={{ maxWidth: 760 }}>
+    <main className="wrap page akun-page">
       <div className="page-head"><h1>Akun</h1></div>
+      <div className="akun-grid">
       <dl className="card kv">
         <dt>Nama</dt><dd>{p?.full_name || <span className="note">Belum diisi. Minta admin mengisinya.</span>}</dd>
-        <dt>Email</dt><dd>{user.email}</dd>
+        <dt>Email</dt><dd className="mono">{user.email}</dd>
         <dt>Peran</dt><dd>{p?.role === 'admin' ? 'Admin' : 'Pengguna'}</dd>
-        {since && <><dt>Dibuat</dt><dd>{since}</dd></>}
-        <dt>Sesi tersimpan</dt><dd><Link href="/tersimpan">{count ?? 0} sesi</Link></dd>
+        {since && <><dt>Dibuat</dt><dd className="mono">{since}</dd></>}
+        <dt>Sesi tersimpan</dt><dd><Link href="/tersimpan"><span className="mono">{count ?? 0}</span> sesi</Link></dd>
         <dt>Kata sandi</dt><dd className="plain">Ganti lewat menu namamu di pojok kanan atas.</dd>
       </dl>
       <section className="zone stack" aria-labelledby="hapus">
@@ -28,6 +29,7 @@ export default async function Akun() {
         <p>Akun ini dan {count ?? 0} sesi tersimpan akan dihapus permanen. Tidak ada salinan yang bisa dikembalikan.</p>
         <DeleteForm email={user.email ?? ''} />
       </section>
+      </div>
     </main>
   );
 }

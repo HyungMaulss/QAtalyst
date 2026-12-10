@@ -5,6 +5,7 @@ import { PRESETS, emptyRequest, importRequests, k6Script, jmeterPlan, totalDurat
 import { supabase } from '@/lib/supabase/client';
 import { Icon } from '@/components/icons';
 import { copyText, download, toast } from '@/components/ui';
+import './load.css';
 
 // Dua cara menjalankan: dari server QAtalyst (akun saja, dibatasi 50 VU / 2 menit, lihat api/load/run) atau k6 di komputer pengguna.
 const KEY = 'qat_load';
@@ -84,13 +85,13 @@ const nice = (m: number) => { if (!(m > 0)) return 1; const p = 10 ** Math.floor
 const fmtN = (v: number) => (v >= 100 ? Math.round(v).toLocaleString('id-ID') : String(Math.round(v * 10) / 10).replace('.', ','));
 
 // Grafik garis satu seri per detik. Judul menamai serinya, jadi tidak perlu legenda; arahkan kursor untuk nilai tiap detik.
-function Chart({ title, rows, y, unit }: { title: string; rows: any[]; y: (r: any) => number | null; unit: string }) {
+function Chart({ title, rows, y, unit, limit }: { title: string; rows: any[]; y: (r: any) => number | null; unit: string; limit?: number }) {
   const [hi, setHi] = useState<number | null>(null);
   const pts = rows.map((r) => ({ x: r.t as number, v: y(r) }));
   const vals = pts.map((p) => p.v).filter((v): v is number => v != null);
   if (!vals.length) return null;
-  const W = 360, H = 170, L = 40, R = 8, T = 10, B = 24;
-  const xmax = Math.max(1, pts[pts.length - 1].x), ymax = nice(Math.max(...vals));
+  const W = 360, H = 170, L = 48, R = 8, T = 10, B = 24;
+  const xmax = Math.max(1, pts[pts.length - 1].x), ymax = nice(Math.max(...vals, limit ?? 0));
   const X = (x: number) => L + (x / xmax) * (W - L - R), Y = (v: number) => T + (1 - v / ymax) * (H - T - B);
   let d = '', pen = false;
   for (const p of pts) { if (p.v == null) { pen = false; continue; } d += `${pen ? 'L' : 'M'}${X(p.x).toFixed(1)} ${Y(p.v).toFixed(1)}`; pen = true; }
@@ -104,6 +105,7 @@ function Chart({ title, rows, y, unit }: { title: string; rows: any[]; y: (r: an
           onPointerLeave={() => setHi(null)}>
           {[0, 0.5, 1].map((f) => <g key={f}><line x1={L} x2={W - R} y1={Y(ymax * f)} y2={Y(ymax * f)} className="lt-grid-l" /><text x={L - 8} y={Y(ymax * f) + 4} textAnchor="end">{fmtN(ymax * f)}</text></g>)}
           <text x={L} y={H - 8}>0 dtk</text><text x={W - R} y={H - 8} textAnchor="end">{xmax} dtk</text>
+          {limit != null && <><line x1={L} x2={W - R} y1={Y(limit)} y2={Y(limit)} className="lt-limit" /><text x={W - R} y={Y(limit) - 4} textAnchor="end" className="lt-limit-t">batas {fmtN(limit)}</text></>}
           <path d={d} className="lt-line" />
           {h && <><line x1={X(h.x)} x2={X(h.x)} y1={T} y2={H - B} className="lt-cross" /><circle cx={X(h.x)} cy={Y(h.v!)} r={5} className="lt-dot" /></>}
         </svg>
@@ -202,7 +204,7 @@ export default function LoadTest() {
     runAc.current = ac;
     const total = c.iterations ? 0 : totalDuration(c.stages);
     const add = (l: string) => setTerm((t) => [...t.slice(-400), l]);
-    setTerm([`$ qatalyst run · ${c.requests.length} request · ${loadSentence(c)}`, '  menyiapkan…']);
+    setTerm([`$ qatalyst run: ${c.requests.length} request, ${loadSentence(c)}`, '  menyiapkan…']);
     setRunning(true); setProg(0); setRes(null); setResErr('');
     try {
       const r = await fetch('/api/load/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cfg: c, env }), signal: ac.signal });
@@ -229,7 +231,7 @@ export default function LoadTest() {
             const rep = m.report, s = rep.summary;
             add('');
             add(`  selesai dalam ${dur(Math.round(rep.duration_ms / 1000))}: ${s.requests} request (${fmtN(s.rps)}/detik), ${s.iterations} iterasi, gagal ${(s.error_rate * 100).toFixed(2)}%`);
-            add(`  waktu respons: median ${ms(s.p50)} · p95 ${ms(s.p95)} · p99 ${ms(s.p99)}`);
+            add(`  waktu respons: median ${ms(s.p50)}, p95 ${ms(s.p95)}, p99 ${ms(s.p99)}`);
             for (const e of rep.errors) add(`  ! ${e.count}× ${e.msg}`);
             for (const k of rep.cases) add(`  ${k.status === 'failed' ? '✗ dilanggar' : '✓ lulus    '}  ${k.name}`);
             if (!rep.cases.length) add('  tidak ada batas lulus yang dipasang');
@@ -259,7 +261,7 @@ export default function LoadTest() {
   return (
     <main className="wrap page lt">
       <div className="page-head">
-        <div className="stack" style={{ gap: 6 }}>
+        <div className="stack lt-head-t">
           <h1>Load test</h1>
           <p className="note">Susun request dan bebannya di sini, lalu jalankan skripnya dengan k6 di komputermu. Hasilnya bisa dibaca lagi di bagian bawah.</p>
         </div>
@@ -280,7 +282,7 @@ export default function LoadTest() {
           <div className="row"><h2 id="lt-txt-h" className="grow">Rencana test</h2></div>
           <div className="row lt-tpl" aria-label="Contoh">
             <span className="note">Mulai dari contoh:</span>
-            {TEMPLATES.map((t) => <button key={t.name} className="btn ghost sm" onClick={() => applyTemplate(t.text)}>{t.name}</button>)}
+            {TEMPLATES.map((t) => <button key={t.name} className="btn ghost sm" aria-pressed={text === t.text} onClick={() => applyTemplate(t.text)}>{t.name}</button>)}
           </div>
           <textarea ref={ta} className="mono lt-editor" value={text} onChange={(e) => writeText(e.target.value)} spellCheck={false} rows={18}
             aria-label="Rencana test" aria-describedby="lt-read" placeholder={'GET https://staging.contoh.id/\n\n20 user selama 2 menit\np95 < 500ms'} />
@@ -289,7 +291,7 @@ export default function LoadTest() {
             <dl>{CHEATS.map(([k, v]) => <div key={k}><dt><code>{k}</code></dt><dd>{v}</dd></div>)}</dl>
           </details>
         </div>
-        <aside className="lt-read" id="lt-read" aria-live="polite">
+        <aside className="lt-read" id="lt-read" aria-live="polite"><div className="lt-read-in">
           <h3>Yang terbaca</h3>
           {parsed.errors.length > 0 && <ul className="lt-errs">{parsed.errors.map((e: any, i: number) => (
             <li key={i}><Icon name="alert" size={16} />{e.line > 0 ? <button className="lt-ln" onClick={() => goLine(e.line)}>Baris {e.line}</button> : null}<span>{e.msg}</span></li>
@@ -308,19 +310,19 @@ export default function LoadTest() {
             </dl>
           </>}
           {parsed.notes.map((n: string) => <p key={n} className="note">{n}</p>)}
-        </aside>
+        </div></aside>
       </section>}
 
       {mode === 'form' && <div className="lt-grid">
         <section className="card stack" aria-labelledby="lt-req">
-          <div className="row"><h2 id="lt-req" className="grow">1. Request <span className="muted">({cfg.requests.length})</span></h2>
+          <div className="row"><h2 id="lt-req" className="grow">1. Request <span className="lt-n">({cfg.requests.length})</span></h2>
             <button className="btn soft sm" onClick={() => { set({ requests: [...cfg.requests, { ...emptyRequest(), name: `Request ${cfg.requests.length + 1}` }] }); setOpen(cfg.requests.length); }}><Icon name="plus" size={16} />Tambah request</button></div>
           <details className="lt-imp">
             <summary>Impor dari cURL, Postman v2.1, OpenAPI 3, atau HAR</summary>
             <div className="stack">
               <textarea className="mono" rows={4} value={imp} onChange={(e) => setImp(e.target.value)} aria-label="Teks yang diimpor" placeholder={"curl 'https://staging.contoh.id/api/login' -H 'Content-Type: application/json' --data-raw '{\"email\":\"qa@contoh.id\"}'"} />
-              <div className="row"><button className="btn dark sm" disabled={!imp.trim()} onClick={() => doImport(imp)}>Impor teks</button>
-                <label className="btn ghost sm"><Icon name="up" size={16} />Pilih file JSON/HAR<input type="file" accept=".json,.har" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) doImport(await f.text()); e.target.value = ''; }} /></label></div>
+              <div className="row"><button className="btn soft sm" disabled={!imp.trim()} onClick={() => doImport(imp)}>Impor teks</button>
+                <label className="btn ghost sm"><Icon name="up" size={16} />Pilih file JSON/HAR<input type="file" accept=".json,.har" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (f) doImport(await f.text()); e.target.value = ''; }} /></label></div>
               <p className="note">Dari Chrome: DevTools, tab Network, klik kanan request, Copy as cURL (bash). Satu halaman penuh: Save all as HAR.</p>
             </div>
           </details>
@@ -356,7 +358,7 @@ export default function LoadTest() {
                   {r.bodyType === 'json' && r.body && (() => { try { JSON.parse(r.body.replace(/\{\{\s*[\w.-]+\s*\}\}/g, '0')); return null; } catch { return <p className="field-err"><Icon name="alert" size={16} />Body belum JSON yang valid.</p>; } })()}
                   <TextMap label="Ambil nilai dari respons JSON untuk request berikutnya (var = path)" sep="=" value={r.extract} placeholder="token = data.token" onChange={(v) => setReq(i, { extract: v })} />
                   <p className="note">Nilai yang diambil dipakai di request sesudahnya sebagai <code>{'{{token}}'}</code>.</p>
-                  {cfg.requests.length > 1 && <button className="btn ghost sm" style={{ justifySelf: 'start' }} onClick={() => { set({ requests: cfg.requests.filter((_: any, j: number) => j !== i) }); setOpen(-1); }}><Icon name="trash" size={16} />Hapus request ini</button>}
+                  {cfg.requests.length > 1 && <button className="btn ghost sm lt-del" onClick={() => { set({ requests: cfg.requests.filter((_: any, j: number) => j !== i) }); setOpen(-1); }}><Icon name="trash" size={16} />Hapus request ini</button>}
                 </div>}
               </li>
             ))}
@@ -397,14 +399,14 @@ export default function LoadTest() {
       </div>}
 
       <section className="card stack lt-go" aria-labelledby="lt-go-h">
-        <div className="row">
+        <div className="row lt-go-head">
           <h2 id="lt-go-h" className="grow">3. Jalankan di sini</h2>
           {running
-            ? <button className="btn dark sm" onClick={() => runAc.current?.abort()}><Icon name="stop" size={16} />Hentikan</button>
+            ? <button className="btn sm" onClick={() => runAc.current?.abort()}><Icon name="stop" size={16} />Hentikan</button>
             : <button className="btn go sm" disabled={!authed || limitErrs.length > 0 || bad.length > 0 || textBad} onClick={runHere}><Icon name="play" size={16} />Jalankan</button>}
         </div>
         <p className="note">Beban dikirim dari server QAtalyst, paling banyak 50 VU dan 2 menit per run. Untuk yang lebih besar, pakai skrip k6 di bagian 4.</p>
-        {authed === false && <div className="notice lt-login"><Icon name="lock" size={18} /><span className="grow">Masuk dulu untuk menjalankan dari sini. Tanpa akun, unduh skrip k6 di bagian 4 dan jalankan di komputermu.</span><Link className="btn dark sm" href="/login?next=/load">Masuk</Link></div>}
+        {authed === false && <div className="notice lt-login"><Icon name="lock" size={18} /><span className="grow">Masuk dulu untuk menjalankan dari sini. Tanpa akun, unduh skrip k6 di bagian 4 dan jalankan di komputermu.</span><Link className="btn soft sm" href="/login?next=/load">Masuk</Link></div>}
         {limitErrs.length > 0 && cfg.requests.length > 0 && <div className="notice bad"><Icon name="alert" size={18} /><span>{limitErrs.join(' ')} Kecilkan bebannya, atau jalankan skrip k6 di komputermu.</span></div>}
         {textBad && <div className="notice bad"><Icon name="alert" size={18} /><span>Perbaiki dulu baris yang belum terbaca di rencana test.</span></div>}
         {envNames.length > 0 && <>
@@ -412,7 +414,8 @@ export default function LoadTest() {
           <p className="note">Nilai di atas hanya dipakai untuk run ini. Tidak disimpan di browser dan tidak dicatat di server.</p>
         </>}
         <div className="lt-termwrap">
-          {running && <div className="lt-prog" role="progressbar" aria-label="Kemajuan run" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(prog * 100)}><i style={{ width: `${prog * 100}%` }} /></div>}
+          <div className="lt-termbar"><span>Terminal</span>{running && <span className="tag warn">berjalan {Math.round(prog * 100)}%</span>}
+            {running && <div className="lt-prog" role="progressbar" aria-label="Kemajuan run" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(prog * 100)}><i style={{ transform: `scaleX(${prog})` }} /></div>}</div>
           <pre className="lt-term" ref={termRef} role="log" aria-label="Terminal" tabIndex={0}>{term.length ? term.join('\n') : '$ siap. Tekan Jalankan untuk mulai; tiap detik muncul satu baris di sini.'}{running && <span className="lt-caret" aria-hidden="true" />}</pre>
         </div>
       </section>
@@ -424,14 +427,16 @@ export default function LoadTest() {
             <button role="tab" aria-selected={out === 'jmx'} onClick={() => setOut('jmx')}>JMeter</button>
           </div></div>
         {bad.length > 0 && <div className="notice bad"><Icon name="alert" size={18} /><span>URL request {bad.map((i: number) => i + 1).join(', ')} belum diawali http:// atau https://. Skrip tetap dibuat, tapi request itu akan gagal.</span></div>}
-        <pre className="lt-code" tabIndex={0} aria-label={`Skrip ${out === 'k6' ? 'k6' : 'JMeter'}`}>{script}</pre>
-        <div className="row">
-          <button className="btn dark sm" onClick={() => copyText(script, 'Skrip tersalin.')}><Icon name="copy" size={16} />Salin</button>
-          <button className="btn ghost sm" onClick={() => download(file, script, out === 'k6' ? 'text/javascript' : 'application/xml')}><Icon name="down" size={16} />Unduh {file}</button>
+        <div className="lt-codebox">
+          <div className="lt-codebar">
+            <button className="btn soft sm" onClick={() => copyText(script, 'Skrip tersalin.')}><Icon name="copy" size={16} />Salin</button>
+            <button className="btn ghost sm" onClick={() => download(file, script, out === 'k6' ? 'text/javascript' : 'application/xml')}><Icon name="down" size={16} />Unduh {file}</button>
+          </div>
+          <textarea className="mono lt-code" readOnly rows={16} spellCheck={false} wrap="off" aria-label={`Skrip ${out === 'k6' ? 'k6' : 'JMeter'}`} value={script} />
         </div>
         <div className="lt-run">
           <p>Jalankan dari folder tempat file itu disimpan:</p>
-          <div className="row"><code className="grow">{cmd}</code><button className="copy" onClick={() => copyText(cmd, 'Perintah tersalin.')}><Icon name="copy" size={14} />Salin</button></div>
+          <div className="row"><code>{cmd}</code><button className="copy" onClick={() => copyText(cmd, 'Perintah tersalin.')}><Icon name="copy" size={14} />Salin</button></div>
           <p className="note">{out === 'k6' ? <>Belum punya k6? Unduh di <a href="https://grafana.com/docs/k6/latest/set-up/install-k6/" target="_blank" rel="noreferrer">grafana.com/docs/k6</a>. Coba Smoke dulu sebelum menaikkan beban.</> : 'JMeter tidak punya batas p95 bawaan, jadi batas waktu dipasang per request (Duration Assertion).'}</p>
         </div>
       </section>
@@ -443,48 +448,62 @@ export default function LoadTest() {
         <details className="lt-imp">
           <summary>Buka hasil k6 (hasil.json)</summary>
           <div className="stack">
-            <div className="row"><label className="btn dark sm"><Icon name="up" size={16} />Pilih hasil.json<input type="file" accept=".json" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) readResult(await f.text()); e.target.value = ''; }} /></label></div>
+            <div className="row"><label className="btn soft sm"><Icon name="up" size={16} />Pilih hasil.json<input type="file" accept=".json" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (f) readResult(await f.text()); e.target.value = ''; }} /></label></div>
             <textarea className="mono" rows={3} aria-label="Isi hasil.json" placeholder='{"metrics": {"http_req_duration": …}}' onChange={(e) => e.target.value.trim() ? readResult(e.target.value) : (setRes(null), setResErr(''))} />
           </div>
         </details>
         <p className="field-err" role="alert">{resErr && <><Icon name="alert" size={16} />{resErr}</>}</p>
         {!res && !resErr && <p className="note">Belum ada laporan.</p>}
         {res && <div className="stack lt-report">
-          <div className={`notice${res.status === 'failed' ? ' bad' : ''}`} role="status"><Icon name={res.status === 'passed' ? 'check' : 'alert'} size={18} />
-            <span>{res.partial ? 'Run dihentikan sebelum selesai. Angka di bawah dihitung dari detik yang sempat berjalan; persentil dan batas lulus tidak dihitung.' : res.cases.length === 0 ? 'Test selesai. Tidak ada batas lulus yang dipasang.' : res.status === 'failed' ? `${res.cases.filter((c: any) => c.status === 'failed').length} dari ${res.cases.length} batas lulus dilanggar.` : `Lulus semua ${res.cases.length} batas.`}</span></div>
-          <dl className="kv lt-kv">
-            <dt>Request</dt><dd>{res.summary.requests.toLocaleString('id-ID')} ({res.summary.rps.toFixed(1)} per detik)</dd>
-            <dt>Gagal</dt><dd>{(res.summary.error_rate * 100).toFixed(2)}%</dd>
-            <dt>Waktu respons</dt><dd>median {ms(res.summary.p50)} · p90 {ms(res.summary.p90)} · p95 {ms(res.summary.p95)} · p99 {ms(res.summary.p99)}</dd>
-            {res.summary.vus_max != null && <><dt>VU puncak</dt><dd>{res.summary.vus_max}</dd></>}
-            {res.summary.iterations != null && <><dt>Iterasi selesai</dt><dd>{res.summary.iterations.toLocaleString('id-ID')}</dd></>}
-            {res.duration_ms > 0 && <><dt>Durasi</dt><dd>{dur(Math.round(res.duration_ms / 1000))}</dd></>}
+          {(() => {
+            // Vonis selalu berupa kata; warna ok/bad hanya menegaskan.
+            const tone = res.partial || res.cases.length === 0 ? 'none' : res.status === 'failed' ? 'bad' : 'ok';
+            const word = res.partial ? 'Dihentikan' : res.cases.length === 0 ? 'Selesai' : res.status === 'failed' ? 'Tidak lulus' : 'Lulus';
+            return <div className={`lt-verdict lt-v-${tone}`}>
+              <p className="lt-vline" role="status"><Icon name={res.status === 'passed' ? 'check' : 'alert'} size={20} /><strong>{word}</strong>
+                <span>{res.partial ? 'Run dihentikan sebelum selesai. Angka di bawah dihitung dari detik yang sempat berjalan; persentil dan batas lulus tidak dihitung.' : res.cases.length === 0 ? 'Test selesai. Tidak ada batas lulus yang dipasang.' : res.status === 'failed' ? `${res.cases.filter((c: any) => c.status === 'failed').length} dari ${res.cases.length} batas lulus dilanggar.` : `Lulus semua ${res.cases.length} batas.`}</span></p>
+              <dl className="lt-big">
+                <div><dt>Waktu respons p95</dt><dd><b>{res.summary.p95 == null ? '–' : Math.round(res.summary.p95)}</b><span>ms</span></dd></div>
+                <div><dt>Gagal</dt><dd><b>{(res.summary.error_rate * 100).toFixed(2)}</b><span>%</span></dd></div>
+                <div><dt>Laju request</dt><dd><b>{res.summary.rps.toFixed(1)}</b><span>per detik</span></dd></div>
+              </dl>
+            </div>;
+          })()}
+          <dl className="lt-small">
+            <div><dt>Request</dt><dd>{res.summary.requests.toLocaleString('id-ID')}</dd></div>
+            <div><dt>Median</dt><dd>{ms(res.summary.p50)}</dd></div>
+            <div><dt>p90</dt><dd>{ms(res.summary.p90)}</dd></div>
+            <div><dt>p99</dt><dd>{ms(res.summary.p99)}</dd></div>
+            {res.summary.vus_max != null && <div><dt>VU puncak</dt><dd>{res.summary.vus_max}</dd></div>}
+            {res.summary.iterations != null && <div><dt>Iterasi selesai</dt><dd>{res.summary.iterations.toLocaleString('id-ID')}</dd></div>}
+            {res.duration_ms > 0 && <div><dt>Durasi</dt><dd>{dur(Math.round(res.duration_ms / 1000))}</dd></div>}
           </dl>
           {res.cases.length > 0 && <ul className="lt-th">{res.cases.map((c: any) => (
-            <li key={c.name}><span className={`tag${c.status === 'failed' ? ' warn' : ''}`}>{c.status === 'failed' ? 'Dilanggar' : 'Lulus'}</span><code>{c.name}</code></li>
+            <li key={c.name}><span className={`tag ${c.status === 'failed' ? 'bad' : 'ok'}`}>{c.status === 'failed' ? 'Dilanggar' : 'Lulus'}</span><code>{c.name}</code></li>
           ))}</ul>}
           {res.timeline?.length > 0 && <>
             <div className="lt-charts">
-              <Chart title="Waktu respons p95 per detik (ms)" rows={res.timeline} y={(r) => r.p95} unit="ms" />
+              <Chart title="Waktu respons p95 per detik (ms)" rows={res.timeline} y={(r) => r.p95} unit="ms"
+                limit={Number(res.cases.map((c: any) => /p\(95\)\s*<\s*([\d.]+)/.exec(c.name)?.[1]).find(Boolean)) || undefined} />
               <Chart title="Request per detik" rows={res.timeline} y={(r) => r.reqs} unit="request" />
               <Chart title="VU aktif" rows={res.timeline} y={(r) => r.vus} unit="VU" />
             </div>
             <details className="lt-imp">
               <summary>Lihat sebagai tabel per detik</summary>
-              <div className="table-wrap"><table>
+              <div className="table-wrap"><table className="lt-tab">
                 <thead><tr><th>Detik</th><th>VU</th><th>Request</th><th>Gagal</th><th>p95 (ms)</th></tr></thead>
                 <tbody>{res.timeline.map((r: any) => <tr key={r.t}><td>{r.t}</td><td>{r.vus}</td><td>{r.reqs}</td><td>{r.fails}</td><td>{r.p95 == null ? '–' : Math.round(r.p95)}</td></tr>)}</tbody>
               </table></div>
             </details>
           </>}
-          {res.requests?.length > 0 && <div className="table-wrap"><table>
+          {res.requests?.length > 0 && <div className="table-wrap"><table className="lt-tab">
             <caption className="lt-cap">Per request</caption>
             <thead><tr><th>Request</th><th>Jumlah</th><th>Gagal</th><th>Median</th><th>p95</th><th>Terlama</th></tr></thead>
-            <tbody>{res.requests.map((r: any) => <tr key={r.name}><td>{r.name}</td><td>{r.count.toLocaleString('id-ID')}</td><td>{r.fails ? <span className="tag warn">{r.fails}</span> : 0}</td><td>{ms(r.p50)}</td><td>{ms(r.p95)}</td><td>{ms(r.max)}</td></tr>)}</tbody>
+            <tbody>{res.requests.map((r: any) => <tr key={r.name}><td className="lt-name">{r.name}</td><td>{r.count.toLocaleString('id-ID')}</td><td>{r.fails ? <span className="tag bad">{r.fails}</span> : 0}</td><td>{ms(r.p50)}</td><td>{ms(r.p95)}</td><td>{ms(r.max)}</td></tr>)}</tbody>
           </table></div>}
-          {res.errors?.length > 0 && <div className="stack" style={{ gap: 6 }}>
+          {res.errors?.length > 0 && <div className="stack lt-errsec">
             <h3>Galat terbanyak</h3>
-            <ul className="lt-th">{res.errors.map((e: any) => <li key={e.msg}><span className="tag warn">{e.count}×</span><code>{e.msg}</code></li>)}</ul>
+            <ul className="lt-th">{res.errors.map((e: any) => <li key={e.msg}><span className="tag bad">{e.count}×</span><code>{e.msg}</code></li>)}</ul>
           </div>}
         </div>}
       </section>

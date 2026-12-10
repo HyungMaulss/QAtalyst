@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { InspectDemo } from '@/components/LandingDemos';
 import { Bugi } from '@/components/Bugi';
 import { Icon } from '@/components/icons';
-import { PRESETS, totalDuration, maxVus } from '@qatalyst/core';
+import { PRESETS, totalDuration, maxVus, parseLoadText, formatDuration, LOCATOR_FORMATS } from '@qatalyst/core';
 import './landing.css';
 
 const LINKEDIN = 'https://www.linkedin.com/in/tegarmaulana/';
@@ -23,18 +23,7 @@ function LoadShape({ stages }: { stages: { duration: number; target: number }[] 
   const T = totalDuration(stages) || 1, V = 50;
   let t = 0;
   const pts = ['0,40', ...stages.map((s) => { t += s.duration; return `${((t / T) * 120).toFixed(1)},${(40 - (s.target / V) * 36).toFixed(1)}`; })];
-  return <svg className="ls" viewBox="0 0 120 42" aria-hidden="true" preserveAspectRatio="none"><path d="M0 40.5H120" className="ls-base" /><polyline points={pts.join(' ')} pathLength={1} /></svg>;
-}
-
-// Motif latar diambil dari recorder: kotak sorot bergaris putus (elemen yang sedang ditunjuk) dan siku bidik. Gumpal daun = warna merek.
-function Shapes({ kind, show }: { kind: string; show: ('blob' | 'box' | 'ring' | 'aim')[] }) {
-  return (
-    <div className={`lp-shapes s-${kind}`} aria-hidden="true">
-      {show.map((k) => (k === 'aim'
-        ? <svg key={k} className="sh-aim" viewBox="0 0 40 40"><path d="M2 12V2h10M28 2h10v10M38 28v10H28M12 38H2V28" /></svg>
-        : <i key={k} className={`sh-${k}`} />))}
-    </div>
-  );
+  return <svg className="ls" viewBox="0 0 120 42" aria-hidden="true" preserveAspectRatio="none"><path d="M0 40.5H120" className="ls-base" /><polyline points={pts.join(' ')} /></svg>;
 }
 
 const LADDER: { kind: string; score: number; shown?: string; code: string }[] = [
@@ -54,48 +43,58 @@ const MOCK_STEPS = [
   { n: 3, act: 'Klik', el: 'Masuk', code: 'page.getByTestId("login-submit")', score: 100 },
 ];
 
-function Meter({ score }: { score: number }) {
-  return <span className={`lp-meter${score < 50 ? ' weak' : ''}`} aria-hidden="true"><i style={{ width: `${score}%` }} /></span>;
-}
+// Contoh rencana load test. Ringkasan di sebelahnya dibaca oleh parser yang sama dengan halaman Load test.
+const PLAN = `POST https://staging.example.com/api/login
+Content-Type: application/json
+ambil token = data.token
+{"email": "qa@example.com", "password": "{{env.PASSWORD}}"}
 
-function RecorderMock() {
+GET https://staging.example.com/api/orders
+Authorization: Bearer {{token}}
+
+20 user selama 2 menit
+p95 < 500ms, gagal < 1%`;
+const plan = parseLoadText(PLAN).cfg as { requests: { method: string; url: string; extract: Record<string, string> }[]; vus: number; stages: { duration: number; target: number }[]; thresholds: { p95?: number; errorRate?: number } };
+
+// Panel recorder di hero: dibangun dari keluaran locator yang sebenarnya, bukan gambar.
+function RecorderPanel() {
   return (
-    <figure className="mock">
-      <div className="m-browser" aria-hidden="true">
-        <div className="m-bar">
-          <Icon name="back" size={16} />
-          <Icon name="reload" size={16} />
-          <span className="m-addr"><Icon name="lock" size={13} />toko-salju.test/login</span>
-          <span className="m-time"><i />00:42</span>
+    <figure className="lp-shot">
+      <div className="rec" data-slot="recorder" aria-hidden="true">
+        <div className="rec-head">
+          <span className="rec-src">Halaman latihan</span>
+          <code className="rec-url">toko-salju.test/login</code>
+          <span className="tag warn">Merekam <span className="mono">00:42</span></span>
         </div>
-        <div className="m-view">
-          <div className="m-form">
-            <b className="m-title">Masuk ke Toko Salju</b>
-            <span className="m-lab">Email</span>
-            <span className="m-in">qa@tokosalju.test</span>
-            <span className="m-lab">Kata sandi</span>
-            <span className="m-in">••••••••••</span>
-            <span className="m-btn">Masuk</span>
-          </div>
-          <span className="m-hover">Masuk · page.getByTestId(&quot;login-submit&quot;)</span>
+        <div className="rec-page">
+          <b className="rp-title">Masuk ke Toko Salju</b>
+          <span className="rp-lab">Email</span>
+          <span className="rp-in">qa@tokosalju.test</span>
+          <span className="rp-lab">Kata sandi</span>
+          <span className="rp-in">••••••••••</span>
+          <span className="rp-btn">Masuk</span>
+          <code className="rp-tip">page.getByTestId(<wbr />&quot;login-submit&quot;)</code>
+        </div>
+        <div className="rec-trail">
+          <p className="rt-head">Locator <span className="mono">3</span></p>
+          <ol>
+            {MOCK_STEPS.map((s) => (
+              <li key={s.n} className={s.n === 3 ? 'now' : undefined}>
+                <span className="rt-n mono">{s.n}</span>
+                <div>
+                  <p className="rt-act">{s.act} <span>{s.el}</span>{s.val && <em>{s.val}</em>}{s.secret && <span className="tag">rahasia</span>}</p>
+                  <code>{s.code}</code>
+                </div>
+                <span className="rt-score mono">{s.score}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="rec-fmt">
+          {Object.entries(LOCATOR_FORMATS).map(([k, v]) => <span key={k} className={k === 'pw' ? 'on' : undefined}>{v}</span>)}
         </div>
       </div>
-      <div className="m-panel" aria-hidden="true">
-        <div className="m-ph"><b>Locator <span>3</span></b><span className="m-fmt">Playwright</span></div>
-        <ol>
-          {MOCK_STEPS.map((s) => (
-            <li key={s.n}>
-              <span className="m-n">{s.n}</span>
-              <div>
-                <p className="m-h">{s.act} <span>{s.el}</span>{s.val && <em>{s.val}</em>}{s.secret && <span className="tag">rahasia</span>}</p>
-                <code>{s.code}</code>
-                <span className="m-score"><Meter score={s.score} />{s.score}</span>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <figcaption>Gambaran recorder setelah tiga langkah di halaman latihan. Tombol Masuk punya data-testid, jadi itu yang dipakai.</figcaption>
+      <figcaption>Recorder setelah tiga langkah di halaman latihan.</figcaption>
     </figure>
   );
 }
@@ -103,51 +102,54 @@ function RecorderMock() {
 export default function Home() {
   return (
     <main className="lp">
-      <section className="lp-hero">
-        <Shapes kind="hero" show={['blob', 'box']} />
+      <section className="lp-hero" aria-labelledby="hero-t">
         <div className="wrap">
           <div className="lp-hero-copy">
-            <h1>Klik elemennya, salin locator-nya.</h1>
-            <p className="lp-lead">Buka halaman di recorder, tekan Rekam, lalu pakai halamannya seperti biasa. Setiap klik dan isian jadi satu baris locator untuk Playwright, Cypress, Selenium Java, Selenium Python, CSS, atau XPath.</p>
+            <h1 id="hero-t">Klik elemennya, salin <span className="nw">locator-nya.</span></h1>
+            <p className="lead">Setiap klik dan isian jadi locator Playwright, Cypress, Selenium, CSS, atau XPath.</p>
             <div className="lp-cta">
               <Link className="btn go" href="/recorder"><Icon name="rec" />Buka recorder</Link>
               <a className="btn ghost" href="#coba">Coba dulu di halaman ini</a>
             </div>
-            <p className="note">Halaman latihan dan impor proyek bisa dipakai tanpa akun dan tanpa ekstensi browser.</p>
           </div>
-          <RecorderMock />
-        </div>
-      </section>
-
-      <section className="lp-ladder" aria-labelledby="urutan-t">
-        <Shapes kind="ladder" show={['box']} />
-        <div className="wrap">
-          <div className="lp-ladder-intro">
-            <h2 id="urutan-t">Kenapa yang keluar getByTestId, bukan XPath panjang</h2>
-            <p>Untuk setiap elemen yang kamu klik, recorder mengumpulkan beberapa calon locator dan memberi skor. Yang skornya paling tinggi tampil duluan. Calon lain tetap bisa dipilih dari dropdown di langkah itu.</p>
-            <p className="note">Calon yang cocok dengan lebih dari satu elemen turun ke skor 35 (teks: 25) dan langkahnya ditandai <span className="tag warn">tidak unik</span>. Label dan placeholder yang kembar tidak dipakai. ID yang kelihatan dibuat otomatis, seperti <code>react-123</code>, dilewati. Atribut <code>data-test</code>, <code>data-qa</code>, dan <code>data-cy</code> juga dikenali, dengan skor 95.</p>
-          </div>
-          <ol className="lp-rungs">
-            {LADDER.map((r) => (
-              <li key={r.kind}>
-                <span className="r-kind">{r.kind}</span>
-                <span className="r-score"><Meter score={r.score} /><span><span className="sr-only">skor </span>{r.shown ?? r.score}</span></span>
-                <code>{r.code}</code>
-              </li>
-            ))}
-          </ol>
+          <RecorderPanel />
         </div>
       </section>
 
       <section className="lp-try" id="coba" aria-labelledby="coba-t">
-        <Shapes kind="try" show={['aim']} />
         <div className="wrap">
+          <div data-slot="coba" className="lp-try-slot"><InspectDemo /></div>
           <div className="lp-try-copy">
             <h2 id="coba-t">Coba di form kecil ini</h2>
-            <p>Form contoh ini memakai mesin yang sama dengan recorder. Klik kolom Email, tombol Masuk, atau tautan Lupa kata sandi, lalu lihat locator yang keluar untuk empat format.</p>
+            <p>Form ini memakai mesin yang sama dengan recorder. Klik Email, Masuk, atau Lupa kata sandi.</p>
             <p>Tombol Masuk punya <code>data-testid</code>. Tautan di sebelahnya tidak, jadi hasilnya jatuh ke role dan nama.</p>
           </div>
-          <InspectDemo />
+        </div>
+      </section>
+
+      <section className="lp-ladder" aria-labelledby="urutan-t">
+        <div className="wrap">
+          <div className="lp-ladder-head">
+            <h2 id="urutan-t">Kenapa getByTestId, bukan XPath panjang</h2>
+            <div className="lp-reading">
+              <p className="rd-val mono"><s aria-label="sebelumnya 90">90</s><b>35</b></p>
+              <p><span className="tag warn">tidak unik</span> Cocok dengan lebih dari satu elemen: skor turun ke 35, teks ke 25.</p>
+            </div>
+          </div>
+          <table className="lp-rungs">
+            <caption>Skor tertinggi tampil duluan; sisanya bisa dipilih dari dropdown.</caption>
+            <thead><tr><th scope="col">Calon</th><th scope="col">Skor</th><th scope="col">Playwright</th></tr></thead>
+            <tbody>
+              {LADDER.map((r) => (
+                <tr key={r.kind}>
+                  <th scope="row">{r.kind}</th>
+                  <td className="r-score"><span className="mono">{r.shown ?? r.score}</span><i aria-hidden="true" style={{ transform: `scaleX(${r.score / 100})` }} /></td>
+                  <td><code>{r.code}</code></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="note lp-ladder-foot">Label atau placeholder kembar dan ID otomatis seperti <code>react-123</code> dilewati. <code>data-test</code>, <code>data-qa</code>, <code>data-cy</code>: skor 95.</p>
         </div>
       </section>
 
@@ -157,73 +159,105 @@ export default function Home() {
           <dl>
             <div>
               <dt>Halaman latihan <span className="tag">Tanpa akun</span></dt>
-              <dd>Toko Salju, toko contoh dengan form login, katalog, pilihan ukuran, keranjang, dan pembayaran. Tombol utamanya memakai <code>data-testid</code>, jadi kamu bisa melihat seperti apa locator yang ideal sebelum merekam aplikasimu sendiri.</dd>
+              <dd>Toko Salju: login, katalog, ukuran, keranjang, pembayaran. Tombolnya memakai <code>data-testid</code>, contoh locator ideal.</dd>
             </div>
-            <div className="hl">
+            <div>
               <dt>Situs lain lewat URL <span className="tag warn">Perlu akun</span></dt>
-              <dd>Ketik alamatnya, misalnya staging timmu. Halaman diambil lewat server QAtalyst lalu recorder dipasang di dalamnya, jadi tidak perlu ekstensi. Login di situs itu juga ikut terekam.</dd>
+              <dd>Ketik alamatnya, misalnya staging timmu. Diambil lewat server QAtalyst, tanpa ekstensi. Login ikut terekam.</dd>
             </div>
             <div>
               <dt>Impor proyek <span className="tag">Tanpa akun</span></dt>
-              <dd>Build web statis dalam ZIP (berisi <code>index.html</code>, maksimal 20 MB) atau file sesi QAtalyst (.json) dari rekaman sebelumnya. File dibaca di browser dan tidak diunggah.</dd>
+              <dd>ZIP build statis berisi <code>index.html</code>, maksimal 20 MB, atau sesi .json. Dibaca di browser, tidak diunggah.</dd>
             </div>
           </dl>
         </div>
       </section>
 
-      <section className="lp-load" aria-labelledby="beban-t">
-        <Shapes kind="load" show={['ring']} />
+      <section className="lp-secret" aria-labelledby="catat-t">
         <div className="wrap">
-          <div className="lp-load-copy">
-            <h2 id="beban-t">Load test tanpa menulis skrip k6 dari nol</h2>
-            <p>Tulis rencananya seperti catatan biasa: satu baris <code>POST https://…</code> per request, lalu kalimat seperti <code>20 user selama 2 menit</code>. Request juga bisa diimpor dari cURL, Postman, OpenAPI, atau HAR, dan form lengkapnya tetap ada.</p>
-            <p>Token dari respons login bisa diteruskan ke request berikutnya. Rahasia ditulis sebagai <code>{'{{env.TOKEN}}'}</code> dan baru diisi saat skrip dijalankan, jadi tidak ikut tersimpan di file.</p>
-            <pre><code>{'20 user selama 2 menit\np95 < 500ms, gagal < 1%'}</code></pre>
-            <p className="note">Dengan akun, tekan Jalankan dan lihat hasilnya per detik di terminal halaman itu, lalu laporannya: grafik p95, request per detik, dan rincian per request. Run dari server dibatasi 50 VU dan 2 menit. Untuk beban lebih besar, unduh skrip k6 atau JMeter dan jalankan di komputermu.</p>
-            <Link className="btn dark" href="/load">Buka load test</Link>
+          <h2 id="catat-t">Kata sandi tidak ikut tercatat.</h2>
+          <div className="lp-secret-body">
+            <p>Isian password, dan kolom yang name atau id-nya memuat pass, token, secret, otp, atau pin, disimpan sebagai variabel.</p>
           </div>
-          <div className="lp-load-list">
-            <p className="lp-load-cap">Lima pola bawaan, digambar dengan VU dasar {LOAD_VUS}</p>
-            <ul>
-              {LOADS.map((p) => (
-                <li key={p.key}>
-                  <LoadShape stages={p.stages} />
-                  <div>
-                    <b>{p.name}</b>
-                    <span>{mins(totalDuration(p.stages))}, puncak {maxVus(p.stages)} VU</span>
-                    <small>Untuk {p.use}.</small>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <figure className="lp-code" data-slot="rahasia" aria-label="Langkah kata sandi di daftar locator dan baris aksinya di Playwright">
+            <div className="lc-row"><span className="rt-n mono">2</span><p className="rt-act">Isi <span>Kata sandi</span><span className="tag">rahasia</span></p><span className="rt-score mono">85</span></div>
+            <pre><code>{'await page.getByLabel("Kata sandi", { exact: true })\n  .fill(process.env.PASSWORD ?? \'\');'}</code></pre>
+            <figcaption>Baris aksinya di Playwright</figcaption>
+          </figure>
         </div>
       </section>
 
-      <section className="lp-notes" aria-labelledby="catat-t">
+      <section className="lp-notes" aria-labelledby="alat-t">
         <div className="wrap">
-          <div className="lp-secret">
-            <h2 id="catat-t">Kata sandi tidak ikut tercatat.</h2>
-            <p>Isian bertipe password, dan kolom yang name atau id-nya mengandung pass, token, secret, otp, atau pin, disimpan sebagai variabel. Di daftar locator nilainya diganti label <span className="tag">rahasia</span>. Baris aksinya di Playwright jadi seperti ini:</p>
-            <pre><code>{'await page.getByLabel("Kata sandi", { exact: true })\n  .fill(process.env.PASSWORD ?? \'\');'}</code></pre>
+          <h2 id="alat-t">Saat merekam dan sesudahnya</h2>
+          <dl className="lp-rows">
+            <div><dt><kbd>Alt</kbd> + klik</dt><dd>Membuat assertion: Pastikan teks atau Pastikan nilai.</dd></div>
+            <div><dt>Pause</dt><dd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>R</kbd> mulai, <kbd>P</kbd> jeda, <kbd>S</kbd> selesai.</dd></div>
+            <div><dt>Jalankan</dt><dd>Setelah Stop, putar ulang langkahnya. Yang gagal diberi alasan.</dd></div>
+            <div><dt>Tab baru dan unduhan</dt><dd>Ikut tercatat; Playwright bisa memeriksa nama file.</dd></div>
+            <div><dt>Ekspor</dt><dd>Page object dengan nama elemen pilihanmu, JSON, CSV, atau sesi .json.</dd></div>
+            <div><dt>Tersimpan</dt><dd>Tanpa akun, draf terakhir di browser ini. Dengan akun, sesi terbuka di perangkat lain. Akun dibuat admin.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section className="lp-load" aria-labelledby="beban-t">
+        <div className="wrap">
+          <div className="lp-load-copy">
+            <h2 id="beban-t">Load test tanpa menulis skrip k6</h2>
+            <p>Tulis rencananya seperti catatan, atau impor request dari cURL, Postman, OpenAPI, atau HAR. Form lengkapnya tetap ada.</p>
+            <p>Dengan akun, Jalankan menampilkan hasil per detik di terminal, lalu laporan: grafik p95, request per detik, rincian per request.</p>
+            <dl className="lp-limits">
+              <div><dt>VU</dt><dd className="mono">50</dd></div>
+              <div><dt>menit</dt><dd className="mono">2</dd></div>
+            </dl>
+            <p className="note">Batas run dari server. Untuk beban lebih besar, unduh skrip k6 atau JMeter.</p>
+            <Link className="btn" href="/load">Buka load test</Link>
           </div>
-          <ul className="lp-small">
-            <li><kbd>Alt</kbd> + klik pada teks membuat assertion, bukan klik. Hasilnya langkah seperti Pastikan teks atau Pastikan nilai.</li>
-            <li>Ada bagian yang tidak perlu dicatat? Tekan Pause. Pintasannya <kbd>Alt</kbd><kbd>Shift</kbd><kbd>R</kbd> untuk mulai, <kbd>P</kbd> untuk jeda, <kbd>S</kbd> untuk selesai.</li>
-            <li>Setelah Stop, tekan Jalankan untuk memutar ulang langkahnya di kotak yang sama. Langkah yang gagal diberi tanda beserta alasannya, misalnya elemen tidak ditemukan.</li>
-            <li>Tab baru dan file yang terunduh ikut tercatat, jadi skrip Playwright yang keluar bisa memeriksa nama file unduhan.</li>
-            <li>Nama elemen bisa diganti langsung di daftar. Nama itu yang dipakai saat kamu menyalin page object.</li>
-            <li>Ekspor sebagai page object, JSON, atau CSV. Sesi lengkap bisa diunduh sebagai .json dan diimpor lagi nanti.</li>
-            <li>Tanpa akun, draf terakhir tetap tersimpan di browser ini. Dengan akun, sesi masuk ke menu Tersimpan dan bisa dibuka dari perangkat lain. Akun dibuat oleh admin.</li>
-          </ul>
+          <figure className="plan" data-slot="plan" aria-label="Contoh rencana load test dan yang terbaca darinya">
+            <pre className="plan-text"><code>{PLAN}</code></pre>
+            <div className="plan-read">
+              <p className="plan-h">Yang terbaca</p>
+              <ol>
+                {plan.requests.map((r) => (
+                  <li key={r.url}><span className="tag">{r.method}</span><code>{r.url.replace('https://staging.example.com', '')}</code>{Object.keys(r.extract).length > 0 && <small>ambil {Object.keys(r.extract).join(', ')}</small>}</li>
+                ))}
+              </ol>
+              <dl>
+                <dt>Beban</dt><dd className="mono">{plan.vus} VU, {formatDuration(totalDuration(plan.stages))}</dd>
+                <dt>Batas lulus</dt><dd className="mono">p95 &lt; {plan.thresholds.p95} ms, gagal &lt; {plan.thresholds.errorRate}%</dd>
+                <dt>Rahasia</dt><dd className="mono">{'{{env.PASSWORD}}'}</dd>
+              </dl>
+              <p className="note">Token dari respons login diteruskan ke request berikutnya. Rahasia baru diisi saat skrip jalan, jadi tidak tersimpan di file.</p>
+            </div>
+          </figure>
+        </div>
+      </section>
+
+      <section className="lp-presets" aria-labelledby="pola-t">
+        <div className="wrap">
+          <h2 id="pola-t">Lima pola bawaan</h2>
+          <table className="lp-pola">
+            <caption>Digambar dengan VU dasar {LOAD_VUS}</caption>
+            <thead><tr><th scope="col"><span className="sr-only">Bentuk</span></th><th scope="col">Pola</th><th scope="col">Durasi dan puncak</th><th scope="col">Untuk</th></tr></thead>
+            <tbody>
+              {LOADS.map((p) => (
+                <tr key={p.key}>
+                  <td><LoadShape stages={p.stages} /></td>
+                  <th scope="row">{p.name}</th>
+                  <td className="mono">{mins(totalDuration(p.stages))}, puncak {maxVus(p.stages)} VU</td>
+                  <td>{p.use[0].toUpperCase() + p.use.slice(1)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 
       <footer className="lp-end">
-        <Shapes kind="end" show={['blob']} />
         <div className="wrap">
-          <div className="lp-end-bugi"><Bugi /></div>
           <div className="lp-end-main">
+            <div className="lp-end-bugi"><Bugi /></div>
             <h2>Halaman latihan sudah siap di recorder. Tinggal tekan Rekam.</h2>
             <Link className="btn go" href="/recorder"><Icon name="rec" />Buka recorder</Link>
           </div>

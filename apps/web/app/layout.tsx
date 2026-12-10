@@ -1,12 +1,17 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, IBM_Plex_Mono } from 'next/font/google';
+import { Theme } from '@astryxdesign/core/theme';
 import { serverClient } from '@/lib/supabase/server';
 import { TopNav, type Menu } from '@/components/TopNav';
 import { Feedback } from '@/components/ui';
+import '@astryxdesign/core/reset.css';
+import '@astryxdesign/core/astryx.css';
+import { themes, defaultThemeSlug } from '../astryx-themes';
 import './globals.css';
+import './data.css';
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-jakarta' });
-const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-mono' });
+const plex = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-plex' });
 
 export const metadata: Metadata = {
   title: 'QAtalyst',
@@ -30,15 +35,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   } catch { /* Supabase belum dikonfigurasi: tampil sebagai tamu */ }
   const role = user?.role ?? 'guest';
   return (
-    <html lang="id" className={`${jakarta.variable} ${mono.variable}`}>
+    <html lang="id" data-theme="light" className={`${jakarta.variable} ${plex.variable}`}>
       <body>
-        {/* Dua bentuk tipis di belakang semua halaman aplikasi; beranda punya bentuknya sendiri. */}
-        <div className="bg-shapes" aria-hidden="true"><i /><i /></div>
-        <div id="app">
-          <TopNav user={user} menus={menus.filter((m) => m.roles.includes(role))} />
-          {children}
-        </div>
-        <Feedback />
+        <Theme theme={themes[defaultThemeSlug]} mode="light">
+          {/* Bentuk berwarna di belakang semua halaman. */}
+          <div className="bg-shapes" aria-hidden="true"><i /><i /><i /><i /></div>
+          <div id="app">
+            <TopNav user={user} menus={menus.filter((m) => m.roles.includes(role))} />
+            {children}
+          </div>
+          <Feedback />
+        </Theme>
       </body>
     </html>
   );

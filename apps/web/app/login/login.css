@@ -1,0 +1,26 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Taman · redesign: full · system in DESIGN.md and globals.css */
+/* Masuk: panel formulir di kiri, catatan singkat di kanan. Amber hanya di tombol Masuk. */
+.login { display: grid; grid-template-columns: minmax(0, 26rem) minmax(0, 22rem); justify-content: center; align-items: center; gap: var(--space-xl) var(--space-2xl); min-height: calc(100dvh - var(--nav-h)); padding-block: var(--space-xl); }
+.login-card { display: grid; gap: var(--space-md); }
+.login-card > p.muted { color: var(--color-ink-2); }
+.login-card .btn.block { margin-top: var(--space-2xs); }
+.login-card .note { padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); }
+.pw { position: relative; }
+.pw input { padding-right: calc(var(--space-3xl) + var(--space-lg)); }
+.pw-t { position: absolute; right: var(--space-2xs); bottom: var(--space-2xs); height: 36px; padding: 0 var(--space-sm); border: 0; border-radius: 4px; background: none; font: inherit; font-size: var(--text-sm); font-weight: 500; color: var(--color-ink-2); cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.pw-t:hover { background: var(--color-paper-2); color: var(--color-ink); }
+.pw-t:active { background: var(--color-paper-3); }
+.pw-t:focus-visible { outline-offset: 0; }
+.login-aside { display: grid; justify-items: start; gap: var(--space-sm); padding-left: var(--space-xl); border-left: var(--rule-hair) solid var(--color-rule); color: var(--color-ink-2); }
+.login-aside .bugi-s { width: 64px; }
+.login-aside h2 { color: var(--color-ink); text-wrap: balance; }
+.login-aside p { color: var(--color-ink-2); }
+.login-aside ul { margin: 0; padding-left: var(--space-md); display: grid; gap: var(--space-xs); }
+.login-aside li::marker { color: var(--color-muted); }
+.login-aside .btn { margin-top: var(--space-xs); }
+@media (pointer: coarse) { .pw-t { height: 44px; right: 0; bottom: 0; } }
+@media (max-width: 860px) {
+  .login { grid-template-columns: minmax(0, 30rem); align-items: start; min-height: 0; padding-block: var(--space-lg) var(--space-2xl); }
+  .login-aside { padding-left: 0; border-left: 0; padding-top: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); }
+  .login-aside .bugi-s { display: none; }
+}

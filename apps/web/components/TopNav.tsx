@@ -49,7 +49,7 @@ export function TopNav({ user, menus }: { user: { email: string; name: string; r
                 </div>
               )}
             </div>
-          ) : path !== '/login' && <Link className="btn dark sm" href={`/login?next=${encodeURIComponent(path)}`}>Masuk</Link>}
+          ) : path !== '/login' && <Link className="btn ghost sm" href={`/login?next=${encodeURIComponent(path)}`}>Masuk</Link>}
           <button className="ibtn menu-btn" onClick={() => setOpen(!open)} aria-label={open ? 'Tutup menu' : 'Buka menu'} aria-expanded={open} aria-controls="nav"><Icon name={open ? 'x' : 'menu'} size={22} /></button>
         </div>
       </div>

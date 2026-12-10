@@ -6,6 +6,7 @@ import { login } from './actions';
 import { Bugi } from '@/components/Bugi';
 import { Icon } from '@/components/icons';
 import { usePendingLoad } from '@/components/ui';
+import './login.css';
 
 function Form() {
   const sp = useSearchParams();

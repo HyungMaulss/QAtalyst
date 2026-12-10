@@ -38,10 +38,10 @@ export function Icon({ name, size = 18 }: { name: string; size?: number }) {
 export function Logo({ size = 36 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
-      <rect width="40" height="40" rx="11" fill="var(--forest)" />
-      <circle cx="18.5" cy="18.5" r="9" fill="none" stroke="var(--leaf)" strokeWidth="4" />
-      <path d="M24.5 24.5l6.5 6.5" stroke="var(--leaf)" strokeWidth="4" strokeLinecap="round" />
-      <circle cx="18.5" cy="18.5" r="3.2" fill="var(--orange)" />
+      <rect x="0.5" y="0.5" width="39" height="39" rx="8" fill="var(--color-paper-2)" stroke="var(--color-rule-2)" />
+      <circle cx="18.5" cy="18.5" r="9" fill="none" stroke="var(--color-ink)" strokeWidth="3.5" />
+      <path d="M24.5 24.5l6.5 6.5" stroke="var(--color-ink)" strokeWidth="4" strokeLinecap="round" />
+      <circle cx="18.5" cy="18.5" r="3.2" fill="var(--color-accent)" />
     </svg>
   );
 }

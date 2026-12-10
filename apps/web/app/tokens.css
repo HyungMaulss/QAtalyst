@@ -1,0 +1,35 @@
+/* Tema Taman: terang dan ceria. Krem hangat, kartu putih, tinta hijau tua (warna Bugi),
+   oranye mandarin untuk aksi utama, biru untuk hasil ukur, hijau/merah untuk status,
+   plus warna ceria (matahari, daun, langit, buah) untuk bentuk latar dan sorotan.
+   Kontras dihitung: tinta/krem 14.7, muted/putih 6.4, tinta di atas oranye 5.5,
+   teks oranye 4.6, biru/putih 6.1, garis kolom isian/putih 3.9. */
+:root {
+  color-scheme: light;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1); --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-micro: 140ms; --dur-short: 240ms; --dur-long: 520ms;
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+
+  --color-paper: oklch(98.6% 0.014 100); --color-paper-2: oklch(99.7% 0.006 100); --color-paper-3: oklch(96.2% 0.02 100);
+  --color-ink: oklch(26% 0.05 155); --color-ink-2: oklch(37% 0.045 155); --color-muted: oklch(48% 0.035 155);
+  --color-rule: oklch(90.5% 0.025 120); --color-rule-2: oklch(83% 0.03 130); --color-rule-field: oklch(60% 0.04 150);
+  --color-accent: oklch(71% 0.19 45); --color-accent-ink: oklch(26% 0.05 155); --color-accent-soft: oklch(94% 0.05 55); --color-accent-text: oklch(51% 0.17 40);
+  --color-focus: oklch(50% 0.17 255);
+  --color-cool: oklch(50% 0.17 255); --color-cool-soft: oklch(94.5% 0.035 255);
+  --color-ok: oklch(50% 0.13 150); --color-ok-soft: oklch(94% 0.06 150); --color-bad: oklch(52% 0.2 25); --color-bad-soft: oklch(94.5% 0.04 25);
+  --color-error: var(--color-bad); --color-success: var(--color-ok);
+  --color-sun: oklch(89% 0.15 95); --color-leaf: oklch(88% 0.09 150); --color-sky: oklch(88% 0.07 230); --color-berry: oklch(84% 0.09 350);
+
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif; --font-body: var(--font-display);
+  --font-outlier: "IBM Plex Mono", ui-monospace, monospace;
+  --radius-card: 20px; --radius-pill: 12px; --radius-sm: 8px; --rule-hair: 1px;
+  --shadow-card: 0 1px 2px oklch(26% 0.05 155 / 0.06), 0 4px 14px oklch(26% 0.05 155 / 0.06);
+  --shadow-lift: 0 2px 4px oklch(26% 0.05 155 / 0.08), 0 12px 28px oklch(26% 0.05 155 / 0.12);
+  --shadow-pop: 0 16px 40px oklch(26% 0.05 155 / 0.18);
+  --color-scrim: oklch(26% 0.05 155 / 0.45); --color-scrim-busy: oklch(98.6% 0.014 100 / 0.82);
+  --tracking-display: -0.025em; --display-weight: 800;
+}

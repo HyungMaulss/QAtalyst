@@ -9,7 +9,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const { data: p } = await sb.from('profiles').select('role, active').eq('id', user.id).single();
   if (p?.role !== 'admin' || !p.active) redirect('/');
   return (
-    <main className="wrap page">
+    <main className="wrap page adm">
       <div className="adm-head"><h1>Admin</h1><AdminTabs /></div>
       {children}
     </main>
