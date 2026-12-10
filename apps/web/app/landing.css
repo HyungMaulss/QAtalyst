@@ -245,7 +245,7 @@
 .lp-rungs tbody tr:hover, .lp-pola tbody tr:hover { background: color-mix(in oklab, var(--color-sky) 30%, transparent); }
 .r-score i { transition: transform var(--dur-long) var(--ease-spring); }
 .lp-rungs tbody tr:hover .r-score i { height: 4px; }
-.lp-pola tbody tr:hover .ls polyline { stroke: var(--color-accent-text); animation: ls-draw .9s var(--ease-out); }
+.lp-pola tbody tr:hover .ls polyline { animation: ls-draw .9s var(--ease-out); }
 @keyframes ls-draw { from { stroke-dasharray: 400; stroke-dashoffset: 400; } to { stroke-dasharray: 400; stroke-dashoffset: 0; } }
 .rec-trail li { transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-short) var(--ease-spring); }
 .rec-trail li:hover { background: color-mix(in oklab, var(--color-leaf) 25%, var(--color-paper-2)); transform: translateX(4px); }
@@ -253,7 +253,7 @@
 .rec-fmt span:hover { background: var(--color-cool-soft); transform: translateY(-2px); }
 .rec-trail li.now .rt-score { display: inline-block; animation: pop-in .6s var(--ease-spring) .6s both; }
 .lp-notes dl > div, .lp-notes li { transition: transform var(--dur-short) var(--ease-spring); }
-.lp-notes dl > div:hover, .lp-notes li:hover { transform: translateX(6px); }
+.lp-notes li:hover { transform: translateX(6px); }
 .lp-foot a { text-decoration-color: transparent; transition: color var(--dur-micro) var(--ease-out), text-decoration-color var(--dur-micro) var(--ease-out); }
 .lp-foot a:hover { text-decoration-color: currentColor; }
 .lp-end .bugi-s { animation: bugi-hop 2.8s var(--ease-in-out) 1s 2; }
@@ -268,3 +268,51 @@
 }
 @keyframes lp-reveal { from { opacity: 0; transform: translateY(40px) scale(.97); } }
 @keyframes lp-grow { from { transform: scaleX(0); } }
+
+/* ---------- Hallmark redesign (Taman, full palette): warna punya tugas ---------- */
+/* Skor: hijau = pilihan aman, biru = cukup, oranye = rapuh, merah = hindari. */
+.r-score i { width: 7rem; height: 8px; border-radius: 999px; }
+.r-score i.hi { background: var(--color-ok); } .r-score i.mid { background: var(--color-cool); } .r-score i.lo { background: var(--color-accent); } .r-score i.bad { background: var(--color-bad); }
+.lp-rungs tbody tr:hover .r-score i { height: 10px; }
+.lp-rungs { background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); box-shadow: var(--shadow-card); overflow: hidden; }
+.lp-rungs th:first-child, .lp-rungs td:first-child { padding-left: var(--space-lg); }
+.lp-rungs caption { padding-inline: 0; }
+
+/* Panel pajangan: bayangan offset keras, satu warna per panel. */
+.tilt .rec { box-shadow: 12px 12px 0 var(--color-sun); }
+.lp-try-slot { box-shadow: 10px 10px 0 color-mix(in oklab, var(--color-ok) 45%, var(--color-leaf)); }
+.lp-code { box-shadow: 10px 10px 0 var(--color-berry); }
+.lp-load .plan { box-shadow: 10px 10px 0 color-mix(in oklab, var(--color-cool) 40%, var(--color-sky)); }
+
+/* Sumber: ikon di ubin putih; figur sejajar tengah dengan judul. */
+.lp-fig-head { align-items: center; }
+.lp-fig-head .lp-fig { max-width: 260px; justify-self: end; }
+.src-ico { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule); box-shadow: var(--shadow-card); color: var(--color-ink); margin-right: var(--space-2xs); transition: transform var(--dur-short) var(--ease-spring); }
+.lp-src dl > div:hover .src-ico { transform: rotate(-8deg) scale(1.08); }
+.lp-src dt { align-items: center; }
+
+/* Saat merekam: enam kartu berikon, bukan baris teks. */
+.lp-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md); border-top: 0; }
+.lp-rows > div { grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-xs); padding: var(--space-lg); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper-2); box-shadow: var(--shadow-card); transition: transform var(--dur-short) var(--ease-spring), box-shadow var(--dur-short) var(--ease-out); }
+.lp-rows > div:hover { transform: translateY(-4px); box-shadow: var(--shadow-lift); }
+.lp-rows dt { font-weight: 700; font-size: var(--text-md); }
+.lp-rows dd { font-size: var(--text-sm); color: var(--color-ink-2); }
+.tool-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: var(--color-ink); margin-bottom: var(--space-2xs); transition: transform var(--dur-short) var(--ease-spring); }
+.lp-rows > div:hover .tool-ico { transform: rotate(-8deg) scale(1.08); }
+.lp-rows > div:nth-child(1) .tool-ico { background: var(--color-sun); }
+.lp-rows > div:nth-child(2) .tool-ico { background: var(--color-leaf); }
+.lp-rows > div:nth-child(3) .tool-ico { background: var(--color-sky); }
+.lp-rows > div:nth-child(4) .tool-ico { background: var(--color-berry); }
+.lp-rows > div:nth-child(5) .tool-ico { background: var(--color-accent-soft); }
+.lp-rows > div:nth-child(6) .tool-ico { background: var(--color-cool-soft); }
+@media (max-width: 1100px) { .lp-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .lp-rows { grid-template-columns: minmax(0, 1fr); } }
+
+/* Pola beban: tiap pola punya warna garisnya sendiri. */
+.ls polyline { stroke-width: 2.5; }
+.lp-pola tbody tr:nth-child(1) .ls polyline { stroke: var(--color-ok); }
+.lp-pola tbody tr:nth-child(2) .ls polyline { stroke: var(--color-cool); }
+.lp-pola tbody tr:nth-child(3) .ls polyline { stroke: var(--color-accent-text); }
+.lp-pola tbody tr:nth-child(4) .ls polyline { stroke: var(--color-bad); }
+.lp-pola tbody tr:nth-child(5) .ls polyline { stroke: var(--color-ink-2); }
+.lp-pola tbody th { font-weight: 700; }

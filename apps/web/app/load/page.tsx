@@ -263,7 +263,7 @@ export default function LoadTest() {
     <main className="wrap page lt">
       <div className="page-head">
         <div className="stack lt-head-t">
-          <h1>Load test</h1>
+          <h1><span className="h-ico" aria-hidden="true"><Icon name="play" /></span>Load test</h1>
           <p className="note">Susun request dan bebannya di sini, lalu jalankan skripnya dengan k6 di komputermu. Hasilnya bisa dibaca lagi di bagian bawah.</p>
         </div>
         <button className="btn ghost sm" onClick={() => { const c = fresh(); setCfg(c); setText(loadText(c)); setOpen(0); setRes(null); }}>Mulai dari kosong</button>
@@ -280,7 +280,7 @@ export default function LoadTest() {
 
       {mode === 'teks' && <section className="card lt-txt" aria-labelledby="lt-txt-h">
         <div className="lt-txt-main stack">
-          <div className="row"><h2 id="lt-txt-h" className="grow">Rencana test</h2></div>
+          <div className="row"><h2 id="lt-txt-h" className="grow"><span className="step-n" aria-hidden="true">1</span><span className="step-n" aria-hidden="true">2</span>Rencana test</h2></div>
           <div className="row lt-tpl" aria-label="Contoh">
             <span className="note">Mulai dari contoh:</span>
             {TEMPLATES.map((t) => <button key={t.name} className="btn ghost sm" aria-pressed={text === t.text} onClick={() => applyTemplate(t.text)}>{t.name}</button>)}
@@ -316,7 +316,7 @@ export default function LoadTest() {
 
       {mode === 'form' && <div className="lt-grid">
         <section className="card stack" aria-labelledby="lt-req">
-          <div className="row"><h2 id="lt-req" className="grow">1. Request <span className="lt-n">({cfg.requests.length})</span></h2>
+          <div className="row"><h2 id="lt-req" className="grow"><span className="step-n">1</span><span className="sr-only">. </span>Request <span className="lt-n">({cfg.requests.length})</span></h2>
             <button className="btn soft sm" onClick={() => { set({ requests: [...cfg.requests, { ...emptyRequest(), name: `Request ${cfg.requests.length + 1}` }] }); setOpen(cfg.requests.length); }}><Icon name="plus" size={16} />Tambah request</button></div>
           <details className="lt-imp">
             <summary>Impor dari cURL, Postman v2.1, OpenAPI 3, atau HAR</summary>
@@ -367,7 +367,7 @@ export default function LoadTest() {
         </section>
 
         <section className="card stack" aria-labelledby="lt-load">
-          <h2 id="lt-load">2. Beban</h2>
+          <h2 id="lt-load"><span className="step-n">2</span><span className="sr-only">. </span>Beban</h2>
           <div className="seg" role="tablist" aria-label="Pola beban">
             {Object.keys(PRESET_INFO).map((p) => <button key={p} role="tab" aria-selected={cfg.preset === p} onClick={() => pickPreset(p)}>{p[0].toUpperCase() + p.slice(1)}</button>)}
           </div>
@@ -401,7 +401,7 @@ export default function LoadTest() {
 
       <section className="card stack lt-go" aria-labelledby="lt-go-h">
         <div className="row lt-go-head">
-          <h2 id="lt-go-h" className="grow">3. Jalankan di sini</h2>
+          <h2 id="lt-go-h" className="grow"><span className="step-n">3</span><span className="sr-only">. </span>Jalankan di sini</h2>
           {running
             ? <button className="btn sm" onClick={() => runAc.current?.abort()}><Icon name="stop" size={16} />Hentikan</button>
             : <button className="btn go sm" disabled={!authed || limitErrs.length > 0 || bad.length > 0 || textBad} onClick={runHere}><Icon name="play" size={16} />Jalankan</button>}
@@ -422,7 +422,7 @@ export default function LoadTest() {
       </section>
 
       <section className="card stack lt-out" aria-labelledby="lt-script">
-        <div className="row"><h2 id="lt-script" className="grow">4. Skrip untuk k6 atau JMeter</h2>
+        <div className="row"><h2 id="lt-script" className="grow"><span className="step-n">4</span><span className="sr-only">. </span>Skrip untuk k6 atau JMeter</h2>
           <div className="seg" role="tablist" aria-label="Format skrip">
             <button role="tab" aria-selected={out === 'k6'} onClick={() => setOut('k6')}>k6</button>
             <button role="tab" aria-selected={out === 'jmx'} onClick={() => setOut('jmx')}>JMeter</button>
@@ -443,7 +443,7 @@ export default function LoadTest() {
       </section>
 
       <section className="card stack" aria-labelledby="lt-res">
-        <div className="row"><h2 id="lt-res" className="grow">5. Laporan</h2>
+        <div className="row"><h2 id="lt-res" className="grow"><span className="step-n">5</span><span className="sr-only">. </span>Laporan</h2>
           {res && <button className="btn ghost sm" onClick={() => download('laporan-load-test.json', JSON.stringify(res, null, 2), 'application/json')}><Icon name="down" size={16} />Unduh laporan (JSON)</button>}</div>
         <p className="note">Hasil dari tombol Jalankan muncul di sini otomatis. Hasil k6 dari komputermu bisa dibuka lewat hasil.json.</p>
         <details className="lt-imp">

@@ -73,6 +73,28 @@ Cards carry a soft shadow and lift on hover. Buttons bounce a little. Background
   - Load test is sky.
   - The footer mast is sun.
   - The source cards are sun, sky and berry.
+- **Offset shadow:** a showcase panel gets a hard 12px offset shadow in one Taman colour instead of a blur. The panels and colours are:
+  - recorder panel: sun
+  - Coba slot: leaf
+  - code block: berry
+  - load plan: sky
+- **Heading tile:** each app screen's h1 starts with a 44px `.h-ico` icon tile, which has a 3px offset shadow and a per-page tint:
+  - recorder: accent
+  - load: sky
+  - tersimpan: leaf
+  - akun: sun
+  - admin: berry
+- **Step badge:** numbered steps use `.step-n`, a 30px ink circle. A visually hidden `. ` keeps the screen-reader text as "1. Request".
+- **Score bars:** colour follows the score, never the rank: 80 and up is ok, 60 and up is cool, 40 and up is accent, lower is bad.
+
+## Navigation
+
+- **At the top of the page:** the bar is static and full width, with a bottom rule.
+- **After 24px of scroll:** `.top.float` turns it into a centred pill:
+  - It is at most 1120px wide, fully rounded, with paper-2 at 88% and a 14px blur, a hairline edge and `--shadow-lift`.
+  - It drops in once with `pill-in`.
+  - Its negative bottom margin keeps the content from moving.
+- **Below 760px:** the menu opens as a card under the pill.
 
 ## Controls
 
@@ -98,7 +120,14 @@ Cards carry a soft shadow and lift on hover. Buttons bounce a little. Background
   - Buttons and clickable cards lift, using `--ease-spring`.
   - The logo tilts.
 - **State changes** use `--ease-out` with transform and opacity only.
-- **No endless loops**, except progress spinners, the recording indicator and the terminal caret.
+- **No endless loops,** except:
+  - progress spinners, the recording indicator and the terminal caret
+  - the slow drift of the background shapes (10 to 18s)
+  - Bugi's blink
+- **Landing scroll reveal:** sections rise as they enter, via `animation-timeline: view()`. It is used only where the browser supports it and motion is allowed; otherwise the content simply shows.
+- **Hairline figures:** `@lucasmarkes/hairline` line drawings (`components/Motion.tsx` `Figure`) follow the pointer. They appear only in empty states and beside landing section heads, never as a hero.
+  - The figures in use are loupe, drawer, plot, exploded, slow and padlock.
+  - `Tilt` gives the hero recorder panel a mouse-only 3D tilt.
 - **Reduced motion:** `prefers-reduced-motion` turns all of it off, in base.css.
 
 ## Astryx

@@ -2,7 +2,10 @@
  * hero: Stage (/) · nav: edge-aligned wordmark, pill links, one action · footer: mast · imagery: the product · signature: the recorder turning a click into a locator line
  * axes: light/humanist-sans/multi-accent · posture: lively · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H3 E4 S3 R4 V4 · weakest: S, the signature only lives on the recorder and landing, the other screens carry it through colour and motion */
-/* Hallmark · waive 12 · overshoot only on the .btn hover lift and its icon nudge, never on menus or dialogs opening · the playful, non-stiff button feel the user asked for on QAtalyst */
+/* Hallmark · waive 12 · overshoot only on the .btn hover lift, its icon nudge and the Bugi hop, never on menus, toasts or dialogs opening · the playful, non-stiff button feel the user asked for on QAtalyst */
+/* Hallmark · waive 80 · the figures are @lucasmarkes/hairline line drawings of the product's own objects (loupe, drawer, plot), only in empty states and beside section heads, never as the hero · the user asked for Hairline motion on QAtalyst to make it more interactive */
+/* Hallmark · reworded "Rencana test" to "1 2 Rencana test" · kept: the two step badges mark that the plan fills steps 1 and 2 */
+/* Hallmark · reworded "3. Jalankan di sini", "4. Skrip untuk k6 atau JMeter", "5. Laporan" to a step badge plus the same words · kept: the number moved into the round step-n badge, the dot stays for screen readers */
 @import url("./tokens.css");
 @import url("./base.css");
 
@@ -229,9 +232,9 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in o
 .bugi-s, .bugi-btn { transition: transform var(--dur-short) var(--ease-spring); }
 .bugi-s:hover, .bugi-btn:hover { transform: translateY(-6px) rotate(-4deg) scale(1.04); }
 .mbox { transform-origin: center; }
-.toast.on { animation: toast-in var(--dur-short) var(--ease-spring); }
+.toast.on { animation: toast-in var(--dur-short) var(--ease-out); }
 @keyframes toast-in { from { transform: translate(-50%, 16px) scale(.96); } }
-.um-menu { transform-origin: top right; animation: menu-pop var(--dur-short) var(--ease-spring); }
+.um-menu { transform-origin: top right; animation: menu-pop var(--dur-short) var(--ease-out); }
 @keyframes menu-pop { from { opacity: 0; transform: translateY(-6px) scale(.96); } }
 
 /* Bentuk latar mengambang pelan setelah muncul. */
@@ -245,3 +248,28 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in o
 @keyframes float-b { to { transform: translate(16px, 20px) scale(1.06); } }
 @keyframes float-c { to { transform: translate(-10px, 14px) rotate(10deg); } }
 @media (prefers-reduced-motion: reduce) { .tilt { transform: none; } }
+
+/* ---------- Navbar melayang: di puncak halaman bar statis; setelah digulir jadi pil di tengah. Tinggi .top tetap, jadi isi tidak melompat. ---------- */
+.top { transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out); }
+.top.float { background: transparent; border-bottom-color: transparent; }
+.top.float > .wrap { width: calc(100% - 2 * var(--space-md)); max-width: 1120px; height: calc(var(--nav-h) + var(--space-xs)); margin-bottom: calc(var(--space-xs) * -1); padding-inline: var(--space-md) var(--space-xs); border-radius: 999px; background: color-mix(in oklab, var(--color-paper-2) 88%, transparent); backdrop-filter: blur(14px) saturate(1.2); border: var(--rule-hair) solid var(--color-rule); box-shadow: var(--shadow-lift); transform: translateY(var(--space-sm)); animation: pill-in var(--dur-long) var(--ease-out); }
+@keyframes pill-in { from { opacity: 0; transform: translateY(calc(var(--space-sm) * -1)) scale(.97); } }
+.top.float .nav { margin-inline: auto; }
+@media (max-width: 760px) {
+  .top.float > .wrap { width: calc(100% - 2 * var(--space-xs)); padding-inline: var(--space-sm) var(--space-2xs); }
+  .nav { align-items: stretch; }
+  .top.float .nav { top: calc(var(--nav-h) + var(--space-md)); left: var(--space-xs); right: var(--space-xs); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); box-shadow: var(--shadow-pop); }
+}
+
+/* ---------- Kepala layar aplikasi: ikon berwarna per layar, lencana nomor bagian ---------- */
+main.page h1, .adm-head h1 { display: inline-flex; align-items: center; gap: var(--space-sm); }
+.h-ico { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 14px; color: var(--color-ink); background: var(--color-accent-soft); box-shadow: 3px 3px 0 var(--color-accent); transition: transform var(--dur-short) var(--ease-spring); }
+.h-ico svg { width: 22px; height: 22px; }
+h1:hover .h-ico { transform: rotate(-8deg) scale(1.06); }
+.lt .h-ico { background: var(--color-sky); box-shadow: 3px 3px 0 var(--color-cool); }
+.sv-page .h-ico { background: var(--color-leaf); box-shadow: 3px 3px 0 var(--color-ok); }
+.akun-page .h-ico { background: var(--color-sun); box-shadow: 3px 3px 0 var(--color-accent-text); }
+.adm .h-ico { background: var(--color-berry); box-shadow: 3px 3px 0 var(--color-bad); }
+.step-n { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-right: var(--space-xs); border-radius: 999px; background: var(--color-ink); color: var(--color-paper); font-size: var(--text-sm); font-weight: 800; vertical-align: middle; transition: transform var(--dur-short) var(--ease-spring); }
+.step-n + .step-n { margin-left: calc(var(--space-sm) * -1); box-shadow: 0 0 0 2px var(--color-paper-2); }
+section:hover > .row .step-n, section:hover > h2 .step-n, h2:hover .step-n { transform: rotate(-8deg); }

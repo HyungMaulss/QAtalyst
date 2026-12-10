@@ -144,7 +144,7 @@ export default function Home() {
               {LADDER.map((r) => (
                 <tr key={r.kind}>
                   <th scope="row">{r.kind}</th>
-                  <td className="r-score"><span className="mono">{r.shown ?? r.score}</span><i aria-hidden="true" style={{ transform: `scaleX(${r.score / 100})` }} /></td>
+                  <td className="r-score"><span className="mono">{r.shown ?? r.score}</span><i aria-hidden="true" className={r.score >= 80 ? 'hi' : r.score >= 60 ? 'mid' : r.score >= 40 ? 'lo' : 'bad'} style={{ transform: `scaleX(${r.score / 100})` }} /></td>
                   <td><code>{r.code}</code></td>
                 </tr>
               ))}
@@ -162,15 +162,15 @@ export default function Home() {
           </div>
           <dl>
             <div>
-              <dt>Halaman latihan <span className="tag">Tanpa akun</span></dt>
+              <dt><span className="src-ico" aria-hidden="true"><Icon name="screen" /></span>Halaman latihan <span className="tag">Tanpa akun</span></dt>
               <dd>Toko Salju: login, katalog, ukuran, keranjang, pembayaran. Tombolnya memakai <code>data-testid</code>, contoh locator ideal.</dd>
             </div>
             <div>
-              <dt>Situs lain lewat URL <span className="tag warn">Perlu akun</span></dt>
+              <dt><span className="src-ico" aria-hidden="true"><Icon name="globe" /></span>Situs lain lewat URL <span className="tag warn">Perlu akun</span></dt>
               <dd>Ketik alamatnya, misalnya staging timmu. Diambil lewat server QAtalyst, tanpa ekstensi. Login ikut terekam.</dd>
             </div>
             <div>
-              <dt>Impor proyek <span className="tag">Tanpa akun</span></dt>
+              <dt><span className="src-ico" aria-hidden="true"><Icon name="folder" /></span>Impor proyek <span className="tag">Tanpa akun</span></dt>
               <dd>ZIP build statis berisi <code>index.html</code>, maksimal 20 MB, atau sesi .json. Dibaca di browser, tidak diunggah.</dd>
             </div>
           </dl>
@@ -196,12 +196,12 @@ export default function Home() {
         <div className="wrap">
           <h2 id="alat-t">Saat merekam dan sesudahnya</h2>
           <dl className="lp-rows">
-            <div><dt><kbd>Alt</kbd> + klik</dt><dd>Membuat assertion: Pastikan teks atau Pastikan nilai.</dd></div>
-            <div><dt>Pause</dt><dd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>R</kbd> mulai, <kbd>P</kbd> jeda, <kbd>S</kbd> selesai.</dd></div>
-            <div><dt>Jalankan</dt><dd>Setelah Stop, putar ulang langkahnya. Yang gagal diberi alasan.</dd></div>
-            <div><dt>Tab baru dan unduhan</dt><dd>Ikut tercatat; Playwright bisa memeriksa nama file.</dd></div>
-            <div><dt>Ekspor</dt><dd>Page object dengan nama elemen pilihanmu, JSON, CSV, atau sesi .json.</dd></div>
-            <div><dt>Tersimpan</dt><dd>Tanpa akun, draf terakhir di browser ini. Dengan akun, sesi terbuka di perangkat lain. Akun dibuat admin.</dd></div>
+            <div><span className="tool-ico" aria-hidden="true"><Icon name="check" /></span><dt><kbd>Alt</kbd> + klik</dt><dd>Membuat assertion: Pastikan teks atau Pastikan nilai.</dd></div>
+            <div><span className="tool-ico" aria-hidden="true"><Icon name="pause" /></span><dt>Pause</dt><dd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>R</kbd> mulai, <kbd>P</kbd> jeda, <kbd>S</kbd> selesai.</dd></div>
+            <div><span className="tool-ico" aria-hidden="true"><Icon name="play" /></span><dt>Jalankan</dt><dd>Setelah Stop, putar ulang langkahnya. Yang gagal diberi alasan.</dd></div>
+            <div><span className="tool-ico" aria-hidden="true"><Icon name="down" /></span><dt>Tab baru dan unduhan</dt><dd>Ikut tercatat; Playwright bisa memeriksa nama file.</dd></div>
+            <div><span className="tool-ico" aria-hidden="true"><Icon name="file" /></span><dt>Ekspor</dt><dd>Page object dengan nama elemen pilihanmu, JSON, CSV, atau sesi .json.</dd></div>
+            <div><span className="tool-ico" aria-hidden="true"><Icon name="save" /></span><dt>Tersimpan</dt><dd>Tanpa akun, draf terakhir di browser ini. Dengan akun, sesi terbuka di perangkat lain. Akun dibuat admin.</dd></div>
           </dl>
         </div>
       </section>

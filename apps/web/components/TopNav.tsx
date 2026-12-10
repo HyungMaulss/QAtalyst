@@ -15,6 +15,7 @@ export function TopNav({ user, menus }: { user: { email: string; name: string; r
   const [open, setOpen] = useState(false);
   const [um, setUm] = useState(false);
   const [pw, setPw] = useState(false);
+  const [float, setFloat] = useState(false);
   const umRef = useRef<HTMLDivElement>(null);
   useEffect(() => { setOpen(false); setUm(false); }, [path]);
   useEffect(() => {
@@ -24,9 +25,16 @@ export function TopNav({ user, menus }: { user: { email: string; name: string; r
     document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', esc); };
   }, []);
+  // Setelah digulir, bar berubah jadi pil melayang di tengah; di puncak halaman tetap bar statis.
+  useEffect(() => {
+    const on = () => setFloat(window.scrollY > 24);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
   const here = (r: string) => (r === '/' ? path === '/' : path.startsWith(r));
   return (
-    <header className="top">
+    <header className={`top${float ? ' float' : ''}`}>
       <div className="wrap">
         <Link className="brand" href="/" aria-label="QAtalyst, beranda"><Logo />QAtalyst</Link>
         <nav className={`nav${open ? ' open' : ''}`} id="nav" aria-label="Menu utama">

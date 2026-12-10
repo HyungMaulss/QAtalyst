@@ -1,3 +1,4 @@
+import { Icon } from '@/components/icons';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { serverClient } from '@/lib/supabase/server';
@@ -14,7 +15,7 @@ export default async function Akun() {
   const since = p?.created_at ? new Date(p.created_at).toLocaleDateString('id-ID', { dateStyle: 'long' }) : null;
   return (
     <main className="wrap page akun-page">
-      <div className="page-head"><h1>Akun</h1></div>
+      <div className="page-head"><h1><span className="h-ico" aria-hidden="true"><Icon name="user" /></span>Akun</h1></div>
       <div className="akun-grid">
       <dl className="card kv">
         <dt>Nama</dt><dd>{p?.full_name || <span className="note">Belum diisi. Minta admin mengisinya.</span>}</dd>

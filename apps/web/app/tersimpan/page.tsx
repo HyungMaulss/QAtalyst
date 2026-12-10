@@ -48,7 +48,7 @@ export default function Tersimpan() {
 
   return (
     <main className="wrap page sv-page">
-      <div className="page-head"><h1>Tersimpan</h1></div>
+      <div className="page-head"><h1><span className="h-ico" aria-hidden="true"><Icon name="folder" /></span>Tersimpan</h1></div>
       <ErrorNote error={list.error} retry={list.reload} />
       {list.loading ? <Pending text="Memuat sesi tersimpan…" /> : all.length === 0 && !list.error ? (
         <div className="empty card"><Figure name="drawer" className="empty-fig" label="Laci kosong: belum ada sesi tersimpan" /><p>Belum ada sesi. Rekam beberapa langkah di recorder, lalu tekan Simpan supaya muncul di sini.</p><Link className="btn go sm" href="/recorder">Buka recorder</Link></div>

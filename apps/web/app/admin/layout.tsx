@@ -1,3 +1,4 @@
+import { Icon } from '@/components/icons';
 import { redirect } from 'next/navigation';
 import { serverClient } from '@/lib/supabase/server';
 import { AdminTabs } from './AdminTabs';
@@ -10,7 +11,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (p?.role !== 'admin' || !p.active) redirect('/');
   return (
     <main className="wrap page adm">
-      <div className="adm-head"><h1>Admin</h1><AdminTabs /></div>
+      <div className="adm-head"><h1><span className="h-ico" aria-hidden="true"><Icon name="shield" /></span>Admin</h1><AdminTabs /></div>
       {children}
     </main>
   );

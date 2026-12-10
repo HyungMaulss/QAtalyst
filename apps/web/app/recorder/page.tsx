@@ -755,7 +755,7 @@ export default function RecorderPage() {
   return (
     <main className={`wrap page${stack ? ' rec-wide' : ''}`}>
       <div className="page-head">
-        <h1>Recorder</h1>
+        <h1><span className="h-ico" aria-hidden="true"><Icon name="rec" /></span>Recorder</h1>
         <div className="seg" role="tablist" aria-label="Sumber rekaman">
           {([['latihan', 'Halaman latihan'], ['url', 'URL'], ['impor', 'Impor proyek']] as const).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={d.src === k} onClick={() => d.src !== k && setSrc(k)}>{l}</button>
