@@ -231,3 +231,40 @@
 .lp-src dl > div:hover { transform: translateY(-4px) rotate(-0.4deg); box-shadow: var(--shadow-lift); }
 .lp-src dt { font-weight: 700; }
 @media (max-width: 760px) { .lp-src dl { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Figur Hairline di samping judul bagian ---------- */
+.lp-fig-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: var(--space-lg); align-items: end; margin-bottom: var(--space-xl); }
+.lp-fig-head h2 { margin-bottom: 0; }
+.lp-fig { width: 100%; }
+.lp-fig-s { max-width: 240px; margin-top: var(--space-lg); }
+.lp-src .hl, .lp-presets .hl, .lp-secret .hl { --hairline-plate: var(--color-paper); }
+@media (max-width: 760px) { .lp-fig-head { grid-template-columns: minmax(0, 1fr); } .lp-fig { max-width: 260px; } }
+
+/* ---------- Gerak di beranda ---------- */
+.lp-rungs tbody tr, .lp-pola tbody tr { transition: background-color var(--dur-micro) var(--ease-out); }
+.lp-rungs tbody tr:hover, .lp-pola tbody tr:hover { background: color-mix(in oklab, var(--color-sky) 30%, transparent); }
+.r-score i { transition: transform var(--dur-long) var(--ease-spring); }
+.lp-rungs tbody tr:hover .r-score i { height: 4px; }
+.lp-pola tbody tr:hover .ls polyline { stroke: var(--color-accent-text); animation: ls-draw .9s var(--ease-out); }
+@keyframes ls-draw { from { stroke-dasharray: 400; stroke-dashoffset: 400; } to { stroke-dasharray: 400; stroke-dashoffset: 0; } }
+.rec-trail li { transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-short) var(--ease-spring); }
+.rec-trail li:hover { background: color-mix(in oklab, var(--color-leaf) 25%, var(--color-paper-2)); transform: translateX(4px); }
+.rec-fmt span { transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-short) var(--ease-spring); cursor: default; }
+.rec-fmt span:hover { background: var(--color-cool-soft); transform: translateY(-2px); }
+.rec-trail li.now .rt-score { display: inline-block; animation: pop-in .6s var(--ease-spring) .6s both; }
+.lp-notes dl > div, .lp-notes li { transition: transform var(--dur-short) var(--ease-spring); }
+.lp-notes dl > div:hover, .lp-notes li:hover { transform: translateX(6px); }
+.lp-foot a { text-decoration-color: transparent; transition: color var(--dur-micro) var(--ease-out), text-decoration-color var(--dur-micro) var(--ease-out); }
+.lp-foot a:hover { text-decoration-color: currentColor; }
+.lp-end .bugi-s { animation: bugi-hop 2.8s var(--ease-in-out) 1s 2; }
+@keyframes bugi-hop { 0%, 100% { transform: none; } 12% { transform: translateY(-10px) rotate(-6deg); } 24% { transform: none; } }
+
+/* Bagian muncul saat digulir (CSS saja; tanpa dukungan, semuanya langsung terlihat). Skor tumbuh dari nol. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .lp > section:not(.lp-hero) .wrap > * { animation: lp-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+    .lp-rungs tbody tr .r-score i { animation: lp-grow linear both; animation-timeline: view(); animation-range: entry 10% entry 60%; }
+  }
+}
+@keyframes lp-reveal { from { opacity: 0; transform: translateY(40px) scale(.97); } }
+@keyframes lp-grow { from { transform: scaleX(0); } }

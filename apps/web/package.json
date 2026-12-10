@@ -10,6 +10,7 @@
   "dependencies": {
     "@astryxdesign/core": "^0.7.22",
     "@astryxdesign/theme-neutral": "^0.7.22",
+    "@lucasmarkes/hairline": "^0.5.1",
     "@qatalyst/core": "*",
     "@stylexjs/stylex": "^0.19.2",
     "@supabase/ssr": "^0.12.7",

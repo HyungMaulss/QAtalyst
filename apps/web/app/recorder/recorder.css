@@ -196,3 +196,16 @@
   .recbox .btn, .pf .btn, .lc-jump, .tab-x, .it-h input.el, .it-tools select, .it-side .copy, .chk, .ph select, .ph input.name { min-height: 44px; }
   .tab-x { min-width: 44px; }
 }
+
+/* ---------- Gerak: locator baru masuk, baris menyala saat disentuh ---------- */
+.lst li { transition: background-color var(--dur-micro) var(--ease-out); }
+.lst li:not(.run-now):not(.run-fail):hover { background: color-mix(in oklab, var(--color-leaf) 22%, transparent); }
+.lst > li { animation: row-in var(--dur-short) var(--ease-spring) both; }
+@keyframes row-in { from { opacity: 0; transform: translateX(-10px) scale(.98); } }
+.it-n { transition: transform var(--dur-short) var(--ease-spring), background-color var(--dur-micro) var(--ease-out); }
+.lst li:hover .it-n { transform: scale(1.12) rotate(-4deg); }
+.lst li.run-now .it-n { animation: pop-in var(--dur-short) var(--ease-spring); }
+.tab { transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+.tab:active { transform: scale(.96); }
+.drop { transition: border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-spring); }
+.drop:hover { transform: translateY(-2px); border-color: var(--color-cool); background: var(--color-cool-soft); }

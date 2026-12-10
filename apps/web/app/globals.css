@@ -198,3 +198,50 @@ svg.bugi.wave .b-arm { animation: wave .7s var(--ease-in-out) 2; }
 .bg-shapes i:nth-child(4) { left: 12%; bottom: -60px; width: 220px; aspect-ratio: 1; border: 14px solid var(--color-sky); border-radius: 50%; opacity: .55; animation-delay: .45s; }
 @keyframes shape-in { from { opacity: 0; transform: scale(.85); } }
 @media (max-width: 640px) { .bg-shapes i:nth-child(1) { width: 280px; right: -120px; bottom: -120px; } .bg-shapes i:nth-child(3), .bg-shapes i:nth-child(4) { display: none; } }
+
+/* ---------- Figur Hairline: garis tinta, yang menyala oranye. Plate = warna latar tempat figur duduk. ---------- */
+.hl { --hairline-plate: var(--color-paper); --hairline-hi: var(--color-accent-text); --hairline-edge: var(--color-ink-2); --hairline-mid: var(--color-muted); --hairline-lo: var(--color-rule-2); --hairline-stroke: 1.1; }
+.card .hl, .panel .hl, .empty .hl { --hairline-plate: var(--color-paper-2); }
+.empty-fig { width: min(220px, 70%); margin-inline: auto; }
+
+/* ---------- Lebih hidup: tekan, kilau, baris yang menyala ---------- */
+.tilt { transform: perspective(1400px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform var(--dur-long) var(--ease-out); will-change: transform; }
+.btn.go, .btn.dark { position: relative; overflow: hidden; isolation: isolate; }
+.btn.go::after, .btn.dark::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 35%, var(--color-shine) 50%, transparent 65%); transform: translateX(-120%); pointer-events: none; }
+.btn.go:not(:disabled):hover::after, .btn.dark:not(:disabled):hover::after { transform: translateX(120%); transition: transform .7s var(--ease-out); }
+.seg button:active, .nav a:active, .copy:active, .ibtn:active:not(:disabled) { transform: scale(.94); }
+.seg button, .nav a, .copy { transition-property: background-color, color, border-color, transform, box-shadow; transition-duration: var(--dur-micro); transition-timing-function: var(--ease-out); }
+.ibtn:hover:not(:disabled) { transform: translateY(-1px) rotate(-6deg); }
+.ibtn { transition-property: background-color, color, border-color, transform; }
+.copy.done { animation: pop-in var(--dur-short) var(--ease-spring); }
+.nav a[aria-current='page'] { animation: pop-in var(--dur-short) var(--ease-spring); }
+@keyframes pop-in { 0% { transform: scale(.8); } 60% { transform: scale(1.08); } }
+.tag { transition: transform var(--dur-micro) var(--ease-spring); }
+.tag:hover { transform: translateY(-1px) scale(1.05); }
+tbody tr { transition: background-color var(--dur-micro) var(--ease-out); }
+.table-wrap tbody tr:hover { background: color-mix(in oklab, var(--color-leaf) 28%, var(--color-paper-2)); }
+.notice { transition: transform var(--dur-short) var(--ease-spring), box-shadow var(--dur-short) var(--ease-out); }
+.notice:hover { transform: translateY(-2px); box-shadow: var(--shadow-card); }
+input:hover:not(:disabled):not(:focus), select:hover:not(:disabled):not(:focus), textarea:hover:not(:disabled):not(:focus) { box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-leaf) 45%, transparent); }
+input, select, textarea { transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out); }
+input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-cool) 18%, transparent); transition: none; }
+/* Bugi melompat saat disentuh. */
+.bugi-s, .bugi-btn { transition: transform var(--dur-short) var(--ease-spring); }
+.bugi-s:hover, .bugi-btn:hover { transform: translateY(-6px) rotate(-4deg) scale(1.04); }
+.mbox { transform-origin: center; }
+.toast.on { animation: toast-in var(--dur-short) var(--ease-spring); }
+@keyframes toast-in { from { transform: translate(-50%, 16px) scale(.96); } }
+.um-menu { transform-origin: top right; animation: menu-pop var(--dur-short) var(--ease-spring); }
+@keyframes menu-pop { from { opacity: 0; transform: translateY(-6px) scale(.96); } }
+
+/* Bentuk latar mengambang pelan setelah muncul. */
+@media (prefers-reduced-motion: no-preference) {
+  .bg-shapes i:nth-child(1) { animation: shape-in 1.2s var(--ease-out) both, float-a 16s ease-in-out 1.2s infinite alternate; }
+  .bg-shapes i:nth-child(2) { animation: shape-in 1.2s var(--ease-out) .15s both, float-b 12s ease-in-out 1.4s infinite alternate; }
+  .bg-shapes i:nth-child(3) { animation: shape-in 1.2s var(--ease-out) .3s both, float-c 10s ease-in-out 1.5s infinite alternate; }
+  .bg-shapes i:nth-child(4) { animation: shape-in 1.2s var(--ease-out) .45s both, float-b 18s ease-in-out 1.6s infinite alternate-reverse; }
+}
+@keyframes float-a { to { transform: translate(-18px, -24px) rotate(8deg); } }
+@keyframes float-b { to { transform: translate(16px, 20px) scale(1.06); } }
+@keyframes float-c { to { transform: translate(-10px, 14px) rotate(10deg); } }
+@media (prefers-reduced-motion: reduce) { .tilt { transform: none; } }

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Figure } from '@/components/Motion';
 import { unzipSync, strFromU8 } from 'fflate';
 import { withRecorder, formatLocator, stepLocator, actionLine, LOCATOR_FORMATS, locatorList, pageObject, locatorsJson, locatorsCsv, envVars, envRef, viewportOf } from '@qatalyst/core';
 import { supabase } from '@/lib/supabase/client';
@@ -990,7 +991,7 @@ export default function RecorderPage() {
                 })}
               </ol>
             ) : (
-              <div className="empty"><div className="bugi-s"><Bugi /></div><p>Belum ada locator. Tekan Rekam, lalu klik di halaman.</p></div>
+              <div className="empty"><Figure name="loupe" className="empty-fig" label="Kaca pembesar di atas lembar kosong: belum ada locator" /><p>Belum ada locator. Tekan Rekam, lalu klik di halaman.</p></div>
             )}
             <div ref={listEnd} />
           </div>

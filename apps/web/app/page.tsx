@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { InspectDemo } from '@/components/LandingDemos';
 import { Bugi } from '@/components/Bugi';
 import { Icon } from '@/components/icons';
+import { Figure, Tilt } from '@/components/Motion';
 import { PRESETS, totalDuration, maxVus, parseLoadText, formatDuration, LOCATOR_FORMATS } from '@qatalyst/core';
 import './landing.css';
 
@@ -112,7 +113,7 @@ export default function Home() {
               <a className="btn ghost" href="#coba">Coba dulu di halaman ini</a>
             </div>
           </div>
-          <RecorderPanel />
+          <Tilt><RecorderPanel /></Tilt>
         </div>
       </section>
 
@@ -155,7 +156,10 @@ export default function Home() {
 
       <section className="lp-src" aria-labelledby="sumber-t">
         <div className="wrap">
-          <h2 id="sumber-t">Halaman yang bisa direkam</h2>
+          <div className="lp-fig-head">
+            <h2 id="sumber-t">Halaman yang bisa direkam</h2>
+            <Figure name="exploded" className="lp-fig" label="Jendela aplikasi yang terbuka per lapisan, seperti elemen halaman yang bisa dipilih" />
+          </div>
           <dl>
             <div>
               <dt>Halaman latihan <span className="tag">Tanpa akun</span></dt>
@@ -178,6 +182,7 @@ export default function Home() {
           <h2 id="catat-t">Kata sandi tidak ikut tercatat.</h2>
           <div className="lp-secret-body">
             <p>Isian password, dan kolom yang name atau id-nya memuat pass, token, secret, otp, atau pin, disimpan sebagai variabel.</p>
+            <Figure name="padlock" className="lp-fig lp-fig-s" label="Gembok yang terbuka saat kursor mendekat" />
           </div>
           <figure className="lp-code" data-slot="rahasia" aria-label="Langkah kata sandi di daftar locator dan baris aksinya di Playwright">
             <div className="lc-row"><span className="rt-n mono">2</span><p className="rt-act">Isi <span>Kata sandi</span><span className="tag">rahasia</span></p><span className="rt-score mono">85</span></div>
@@ -236,7 +241,10 @@ export default function Home() {
 
       <section className="lp-presets" aria-labelledby="pola-t">
         <div className="wrap">
-          <h2 id="pola-t">Lima pola bawaan</h2>
+          <div className="lp-fig-head">
+            <h2 id="pola-t">Lima pola bawaan</h2>
+            <Figure name="slow" className="lp-fig" label="Peti di atas sabuk berjalan melewati gerbang; arahkan kursor untuk memperlambat" />
+          </div>
           <table className="lp-pola">
             <caption>Digambar dengan VU dasar {LOAD_VUS}</caption>
             <thead><tr><th scope="col"><span className="sr-only">Bentuk</span></th><th scope="col">Pola</th><th scope="col">Durasi dan puncak</th><th scope="col">Untuk</th></tr></thead>

@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { LOCATOR_FORMATS } from '@qatalyst/core';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Figure } from '@/components/Motion';
 import { supabase } from '@/lib/supabase/client';
-import { Bugi } from '@/components/Bugi';
 import { Icon } from '@/components/icons';
 import { ErrorNote, fmtDate, logActivity, navBusy, Pending, toast, useLoad, withLoad } from '@/components/ui';
 
@@ -51,7 +51,7 @@ export default function Tersimpan() {
       <div className="page-head"><h1>Tersimpan</h1></div>
       <ErrorNote error={list.error} retry={list.reload} />
       {list.loading ? <Pending text="Memuat sesi tersimpan…" /> : all.length === 0 && !list.error ? (
-        <div className="empty card"><div className="bugi-s"><Bugi /></div><p>Belum ada sesi. Rekam beberapa langkah di recorder, lalu tekan Simpan supaya muncul di sini.</p><Link className="btn go sm" href="/recorder">Buka recorder</Link></div>
+        <div className="empty card"><Figure name="drawer" className="empty-fig" label="Laci kosong: belum ada sesi tersimpan" /><p>Belum ada sesi. Rekam beberapa langkah di recorder, lalu tekan Simpan supaya muncul di sini.</p><Link className="btn go sm" href="/recorder">Buka recorder</Link></div>
       ) : all.length > 0 && (
         <>
           <div className="toolbar">

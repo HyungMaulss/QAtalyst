@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { PRESETS, emptyRequest, importRequests, k6Script, jmeterPlan, totalDuration, maxVus, parseK6Summary, parseLoadText, loadText, runLimits } from '@qatalyst/core';
 import { supabase } from '@/lib/supabase/client';
 import { Icon } from '@/components/icons';
+import { Figure } from '@/components/Motion';
 import { copyText, download, toast } from '@/components/ui';
 import './load.css';
 
@@ -453,7 +454,7 @@ export default function LoadTest() {
           </div>
         </details>
         <p className="field-err" role="alert">{resErr && <><Icon name="alert" size={16} />{resErr}</>}</p>
-        {!res && !resErr && <p className="note">Belum ada laporan.</p>}
+        {!res && !resErr && <div className="empty"><Figure name="plot" className="empty-fig" label="Grafik batang yang masih rata: belum ada laporan" /><p>Belum ada laporan.</p></div>}
         {res && <div className="stack lt-report">
           {(() => {
             // Vonis selalu berupa kata; warna ok/bad hanya menegaskan.

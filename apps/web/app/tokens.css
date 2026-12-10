@@ -30,6 +30,7 @@
   --shadow-card: 0 1px 2px oklch(26% 0.05 155 / 0.06), 0 4px 14px oklch(26% 0.05 155 / 0.06);
   --shadow-lift: 0 2px 4px oklch(26% 0.05 155 / 0.08), 0 12px 28px oklch(26% 0.05 155 / 0.12);
   --shadow-pop: 0 16px 40px oklch(26% 0.05 155 / 0.18);
+  --color-shine: oklch(100% 0 0 / 0.45);
   --color-scrim: oklch(26% 0.05 155 / 0.45); --color-scrim-busy: oklch(98.6% 0.014 100 / 0.82);
   --tracking-display: -0.025em; --display-weight: 800;
 }
