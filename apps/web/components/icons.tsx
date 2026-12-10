@@ -20,6 +20,7 @@ const P: Record<string, string> = {
   out: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
   folder: '<path d="M3 6h6l2 2h10v11H3z"/>',
   up: '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
+  screen: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
   file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
   puzzle: '<path d="M9 4h4v3a2 2 0 104 0V4h3v6h-3a2 2 0 100 4h3v6h-6v-3a2 2 0 10-4 0v3H4v-6h3a2 2 0 100-4H4V4z"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',

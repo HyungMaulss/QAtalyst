@@ -1,4 +1,4 @@
-import { envRef, envVars, pickLocator, locatorLabel, describeStep, slug, FRAMEWORKS, PAGE_LEVEL } from './model.js';
+import { envRef, envVars, viewportOf, pickLocator, locatorLabel, describeStep, slug, FRAMEWORKS, PAGE_LEVEL } from './model.js';
 
 const q = (s) => JSON.stringify(String(s ?? ''));
 const hostOf = (u) => { try { return new URL(u).host; } catch { return ''; } };
@@ -47,6 +47,7 @@ function playwrightTs(name, steps) {
         } else cur = tabs[Number(s.value)] ?? 'page';
         break;
       case 'closeTab': lines.push(`await ${tabs[Number(s.value)] ?? 'page'}.close();`); break;
+      case 'setViewport': { const [w, h] = viewportOf(s.value); lines.push(`await ${cur}.setViewportSize({ width: ${w}, height: ${h} });`); break; }
       case 'download':
         dl++;
         lines.push(`const download${dl} = await download${dl}Promise;`, `expect(download${dl}.suggestedFilename()).toBe(${q(s.value)});`);
@@ -127,6 +128,7 @@ function cypressJs(name, steps) {
         if (!s.meta?.newTab) { warn(i, 'Kembali ke tab sebelumnya diganti cy.go("back")'); lines.push(`cy.go('back');`); }
         break;
       case 'closeTab': warn(i, 'Cypress tidak mendukung multi-tab; langkah tutup tab dilewati'); break;
+      case 'setViewport': { const [w, h] = viewportOf(s.value); lines.push(`cy.viewport(${w}, ${h});`); break; }
       case 'download': lines.push(`cy.readFile(${q('cypress/downloads/' + s.value)}, { timeout: 15000 }).should('exist');`); break;
       case 'assertText': lines.push(`${L}.should('contain.text', ${val(s.value)});`); break;
       case 'assertVisible': lines.push(`${L}.should('be.visible');`); break;
@@ -194,6 +196,7 @@ function seleniumPy(name, steps) {
         else lines.push(`driver.switch_to.window(driver.window_handles[${Number(s.value) || 0}])`);
         break;
       case 'closeTab': lines.push(`driver.switch_to.window(driver.window_handles[${Number(s.value) || 0}])`, 'driver.close()'); break;
+      case 'setViewport': { const [w, h] = viewportOf(s.value); lines.push(`driver.set_window_size(${w}, ${h})`); break; }
       case 'download': lines.push(`wait.until(lambda d: (DOWNLOADS / ${q(s.value)}).exists())`); break;
       case 'assertText': lines.push(`assert ${val(s.value)} in wait.until(EC.visibility_of_element_located(${L})).text`); break;
       case 'assertVisible': lines.push(`wait.until(EC.visibility_of_element_located(${L}))`); break;

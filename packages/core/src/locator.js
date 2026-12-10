@@ -1,7 +1,7 @@
 // Format locator untuk disalin (LOC-04) dan baris aksi siap salin (LOC-06).
 // Locator mengikuti action model: { kind, value, name?, score, dup? }.
 import { pwLocator, cyLocator, CY_ROLE, xpathLit } from './generators.js';
-import { envRef } from './model.js';
+import { envRef, viewportOf } from './model.js';
 
 export const LOCATOR_FORMATS = { pw: 'Playwright', cy: 'Cypress', sej: 'Selenium Java', sep: 'Selenium Python', css: 'CSS', xp: 'XPath' };
 
@@ -100,6 +100,10 @@ export function actionLine(fmt, step) {
     ? { pw: `await ${tabVar}.waitForLoadState();`, cy: '// Cypress tidak mendukung tab baru: link dibuka di tab yang sama', sej: `driver.switchTo().window(new ArrayList<>(driver.getWindowHandles()).get(${n}));`, sep: `driver.switch_to.window(driver.window_handles[${n}])` }
     : { pw: `await ${tabVar}.bringToFront();`, cy: null, sej: `driver.switchTo().window(new ArrayList<>(driver.getWindowHandles()).get(${n}));`, sep: `driver.switch_to.window(driver.window_handles[${n}])` })[fmt] ?? null;
   if (step.type === 'closeTab') return { pw: `await ${tabVar}.close();`, cy: null, sej: 'driver.close();', sep: 'driver.close()' }[fmt] ?? null;
+  if (step.type === 'setViewport') {
+    const [w, h] = viewportOf(v);
+    return { pw: `await ${P}.setViewportSize({ width: ${w}, height: ${h} });`, cy: `cy.viewport(${w}, ${h});`, sej: `driver.manage().window().setSize(new Dimension(${w}, ${h}));`, sep: `driver.set_window_size(${w}, ${h})` }[fmt] ?? null;
+  }
   if (step.type === 'download') return {
     pw: `expect(download.suggestedFilename()).toBe(${q(v)});`,
     cy: `cy.readFile(${q('cypress/downloads/' + v)}, { timeout: 15000 }).should('exist');`,

@@ -3,6 +3,7 @@
 // kind: testid | role (value=role, name=nama aksesibel) | label | placeholder | text | css | xpath
 // type: goto | click | fill | press | select | check | uncheck | hover | upload
 //       | switchTab (value=index tab, meta.newTab) | closeTab (value=index tab) | download (value=nama file)
+//       | setViewport (value="LEBARxTINGGI", mis. "1366x768")
 //       | assertText | assertVisible | assertEnabled | assertValue | assertUrl | assertTitle | assertCount
 
 export const FRAMEWORKS = {
@@ -12,14 +13,17 @@ export const FRAMEWORKS = {
 };
 
 export const STEP_TYPES = [
-  'goto', 'click', 'fill', 'press', 'select', 'check', 'uncheck', 'hover', 'upload', 'switchTab', 'closeTab', 'download',
+  'goto', 'click', 'fill', 'press', 'select', 'check', 'uncheck', 'hover', 'upload', 'switchTab', 'closeTab', 'download', 'setViewport',
   'assertText', 'assertVisible', 'assertEnabled', 'assertValue', 'assertUrl', 'assertTitle', 'assertCount',
 ];
 
 // Langkah yang tidak butuh elemen.
-export const PAGE_LEVEL = new Set(['goto', 'switchTab', 'closeTab', 'download', 'assertUrl', 'assertTitle']);
+export const PAGE_LEVEL = new Set(['goto', 'switchTab', 'closeTab', 'download', 'setViewport', 'assertUrl', 'assertTitle']);
 
 export const WEAK_SCORE = 60;
+
+// "1366x768" -> [1366, 768]; nilai rusak jadi 0.
+export const viewportOf = (v) => String(v ?? '').split('x').map((n) => parseInt(n, 10) || 0);
 
 export function envRef(v) {
   const m = /^\$\{([A-Z][A-Z0-9_]*)\}$/.exec(v ?? '');
@@ -61,6 +65,7 @@ export function describeStep(s) {
     case 'switchTab': return s.meta?.newTab ? `Pindah ke tab baru #${v}` : `Pindah ke tab #${v}`;
     case 'closeTab': return `Tutup tab #${v}`;
     case 'download': return `Cek file terunduh: ${v}`;
+    case 'setViewport': return `Ubah ukuran layar ke ${String(v).replace('x', ' × ')}`;
     case 'fill': return `Isi ${l} dengan ${envRef(v) ? `\${${envRef(v)}}` : `"${v}"`}`;
     case 'press': return `Tekan ${v} di ${l}`;
     case 'select': return `Pilih "${v}" di ${l}`;

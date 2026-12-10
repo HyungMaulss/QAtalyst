@@ -160,6 +160,28 @@ svg.bugi.wave .b-arm { animation: wave .7s ease-in-out 2; }
 @keyframes pbar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 .pload { position: absolute; inset: 0; background: var(--mint); }
 .view-area iframe[hidden] { display: none; }
+/* Ukuran layar: situs dirender selebar viewport lalu diperkecil agar muat di kotak */
+.vp-btn { width: auto; padding: 0 10px; gap: 7px; border-radius: 999px; grid-auto-flow: column; }
+.vp-lbl { display: grid; line-height: 1.1; text-align: left; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vp-lbl small { font-size: 11px; font-weight: 600; color: var(--muted); }
+.vp-scroll { position: absolute; inset: 0; overflow: auto; display: flex; padding: 12px; }
+.vp-stage { margin: auto; flex: none; overflow: hidden; border-radius: 6px; box-shadow: 0 0 0 1.5px var(--line); background: #fff; }
+.vp { transform-origin: 0 0; }
+.vp-menu { width: min(300px, 88vw); padding: 10px; }
+.vp-list { display: grid; gap: 2px; }
+.um-menu .vp-list button { justify-content: space-between; padding: 9px 10px; font-size: 14.5px; }
+.um-menu .vp-list button[aria-pressed='true'] { background: var(--forest); color: var(--mint); }
+.vp-px { font-variant-numeric: tabular-nums; font-weight: 600; opacity: .75; }
+.vp-cust { display: flex; align-items: end; gap: 6px; padding: 10px 4px 4px; border-top: 1.5px solid var(--line); margin-top: 8px; }
+.vp-cust label { display: grid; gap: 3px; font-size: 12.5px; font-weight: 650; color: var(--muted); flex: 1; min-width: 0; }
+.vp-cust input { width: 100%; min-height: 38px; padding: 0 8px; border: 1.5px solid var(--line); border-radius: 9px; background: var(--card); font: inherit; font-size: 14px; color: var(--forest); font-variant-numeric: tabular-nums; }
+.vp-cust > span { padding-bottom: 10px; color: var(--muted); }
+.um-menu .vp-cust .btn { width: auto; justify-content: center; min-height: 38px; padding: 0 12px; }
+.vp-zoom { display: flex; margin: 8px 4px 0; }
+.um-menu .vp-zoom button { flex: 1; justify-content: center; width: auto; min-height: 34px; padding: 0 6px; font-size: 13.5px; }
+.um-menu .vp-zoom button[aria-pressed='true'] { background: var(--forest); color: var(--mint); }
+.vp-menu .note { font-size: 12.5px; padding: 8px 4px 2px; }
+@media (max-width: 640px) { .vp-lbl { display: none; } .vp-btn { width: 40px; padding: 0; border-radius: 50%; } }
 /* Putar ulang */
 .run-btn { min-height: 38px; border-radius: 999px; padding: 0 14px; margin-right: 6px; }
 .rtime.run { font-size: 13.5px; font-weight: 700; padding-left: 6px; }

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { unzipSync, strFromU8 } from 'fflate';
-import { withRecorder, formatLocator, stepLocator, actionLine, LOCATOR_FORMATS, locatorList, pageObject, locatorsJson, locatorsCsv, envVars, envRef } from '@qatalyst/core';
+import { withRecorder, formatLocator, stepLocator, actionLine, LOCATOR_FORMATS, locatorList, pageObject, locatorsJson, locatorsCsv, envVars, envRef, viewportOf } from '@qatalyst/core';
 import { supabase } from '@/lib/supabase/client';
 import { Icon, Logo } from '@/components/icons';
 import { Bugi, Buddy, bugiSay } from '@/components/Bugi';
@@ -12,7 +12,7 @@ import { copyText, download, logActivity, toast, withLoad } from '@/components/u
 type Loc = { kind: string; value: string; name?: string; score: number; dup?: boolean };
 type Step = { id: string; type: string; locators: Loc[]; value: string | null; meta: Record<string, any>; name: string; sel?: number };
 type Src = 'latihan' | 'url' | 'impor';
-type Draft = { name: string; src: Src; steps: Step[]; fmt: string; showAct: boolean; recent: string[]; secs: number; savedId: string | null; url: string };
+type Draft = { name: string; src: Src; steps: Step[]; fmt: string; showAct: boolean; recent: string[]; secs: number; savedId: string | null; url: string; vp: string };
 type Status = 'siap' | 'rec' | 'pause' | 'done';
 // Tab di dalam kotak (proxy). n = urutan tab dibuka, jadi nomor tab di skrip uji (0 = tab pertama).
 type Tab = { id: number; n: number; src: string; url: string; title: string; k: number };
@@ -24,7 +24,11 @@ const PRACTICE = 'toko-salju.test';
 const MAX_ZIP = 20 * 1048576;
 // ID tetap dari kunci publik di apps/extension/build.mjs; ganti lewat env bila ekstensi terbit di Chrome Web Store.
 const EXT_ID = process.env.NEXT_PUBLIC_EXTENSION_ID || 'hdlbpapabndbijgmdhpaldecafkhfofm';
-const DEF: Draft = { name: 'Sesi baru', src: 'latihan', steps: [], fmt: 'pw', showAct: false, recent: [], secs: 0, savedId: null, url: '' };
+const DEF: Draft = { name: 'Sesi baru', src: 'latihan', steps: [], fmt: 'pw', showAct: false, recent: [], secs: 0, savedId: null, url: '', vp: '1366x768' };
+// Ukuran layar seperti mode perangkat di DevTools. 'fit' = selebar kotak.
+const VPS: [string, string][] = [['1920x1080', 'Desktop'], ['1366x768', 'Laptop'], ['768x1024', 'Tablet'], ['390x844', 'HP']];
+const ZOOMS: [number, string][] = [[0, 'Pas'], [0.5, '50%'], [0.75, '75%'], [1, '100%']];
+const vpText = (v: string) => v.replace('x', ' × ');
 const hostOf = (u: string) => { try { return new URL(u).host; } catch { return u; } };
 const originOf = (u: string) => { try { return new URL(u).origin; } catch { return ''; } };
 const toPx = (u: string) => { const x = new URL(u); return `/__px/${x.protocol.slice(0, -1)}/${x.host}${x.pathname}${x.search}`; };
@@ -33,6 +37,7 @@ const pageText = (s: Step) => {
   if (s.type === 'switchTab') return s.meta?.newTab ? `Tab baru terbuka (tab ${t})` : `Pindah ke tab ${t}`;
   if (s.type === 'closeTab') return `Tutup tab ${t}`;
   if (s.type === 'download') return `File terunduh: ${s.value}`;
+  if (s.type === 'setViewport') return `Ukuran layar ${vpText(s.value ?? '')}`;
   return `Buka ${s.value}`;
 };
 const ACT: Record<string, string> = { click: 'Klik', fill: 'Isi', press: 'Tekan', select: 'Pilih', check: 'Centang', uncheck: 'Hapus centang', upload: 'Unggah', hover: 'Arahkan', assertText: 'Pastikan teks', assertVisible: 'Pastikan tampil', assertValue: 'Pastikan nilai' };
@@ -104,6 +109,12 @@ export default function RecorderPage() {
   const [dls, setDls] = useState<{ name: string; at: string }[]>([]);
   const [dlOpen, setDlOpen] = useState(false);
   const dlRef = useRef<HTMLDivElement>(null);
+  const [vpOpen, setVpOpen] = useState(false);
+  const vpRef = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(0);
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const [cust, setCust] = useState({ w: '', h: '' });
+  const areaRef = useRef<HTMLDivElement>(null);
   const tabMsgRef = useRef<(id: number, m: any) => void>(() => {});
   // Putar ulang
   const [running, setRunning] = useState(false);
@@ -157,6 +168,18 @@ export default function RecorderPage() {
     const last = [...s].reverse().find((x) => x.type === 'goto');
     return last?.value === where && s[s.length - 1] === last ? s : [...s, { id: uid(), type: 'goto', locators: [], value: where, meta: {}, name: '' }];
   });
+
+  // Ukuran yang dilihat situs saat ini; dicatat sebagai langkah bila berbeda dari langkah ukuran terakhir.
+  const vpNow = (v = dRef.current.vp) => (v === 'fit' ? `${box.w}x${box.h}` : v);
+  const markVp = (v: string) => setSteps((s) => {
+    const last = [...s].reverse().find((x) => x.type === 'setViewport');
+    return last?.value === v ? s : [...s, { id: uid(), type: 'setViewport', locators: [], value: v, meta: {}, name: '' }];
+  });
+  function setVp(v: string) {
+    if (v === dRef.current.vp) return;
+    patch({ vp: v });
+    if (statusRef.current === 'rec') markVp(vpNow(v));
+  }
 
   const loadImport = useCallback((p: string, push = true) => {
     const im = imp.current;
@@ -441,6 +464,12 @@ export default function RecorderPage() {
   async function runOne(s: Step, vars: Record<string, string>, fresh: boolean): Promise<RunRes> {
     const v = s.value ?? '';
     if (s.type === 'goto') return runGoto(v, fresh);
+    if (s.type === 'setViewport') {
+      const [w, h] = viewportOf(v);
+      if (!w || !h) return { ok: false, msg: `Ukuran layar tidak valid: ${v}` };
+      patch({ vp: v }); await sleep(400);
+      return { ok: true };
+    }
     if (s.type === 'switchTab' || s.type === 'closeTab') {
       const n = Number(v);
       // Tab yang sudah ditutup halamannya sendiri (window.close) berarti langkah tutup tab sudah terpenuhi.
@@ -531,6 +560,22 @@ export default function RecorderPage() {
     return () => { document.removeEventListener('mousedown', click); document.removeEventListener('keydown', esc); };
   }, [dlOpen]);
 
+  useEffect(() => {
+    if (!vpOpen) return;
+    const click = (e: MouseEvent) => { if (!vpRef.current?.contains(e.target as Node)) setVpOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setVpOpen(false); };
+    document.addEventListener('mousedown', click);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', click); document.removeEventListener('keydown', esc); };
+  }, [vpOpen]);
+  useEffect(() => {
+    const el = areaRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBox({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   // ---------- impor ----------
   async function importFile(f: File) {
     await withLoad(async () => {
@@ -539,7 +584,8 @@ export default function RecorderPage() {
         try { j = JSON.parse(await f.text()); } catch { toast('File JSON tidak bisa dibaca.'); return; }
         if (!Array.isArray(j?.steps)) { toast('Ini bukan file sesi QAtalyst.'); return; }
         setSteps(() => j.steps.map((s: any) => ({ ...s, id: s.id ?? uid(), locators: s.locators ?? [] })));
-        patch({ name: j.name || f.name.replace(/\.json$/i, ''), savedId: null });
+        const v0 = j.vp ?? j.steps.find((x: any) => x?.type === 'setViewport')?.value;
+        patch({ name: j.name || f.name.replace(/\.json$/i, ''), savedId: null, ...(typeof v0 === 'string' && /^(fit|\d+x\d+)$/.test(v0) ? { vp: v0 } : {}) });
         setStatus('done');
         toast(`Sesi dimuat: ${j.steps.length} langkah.`);
         return;
@@ -567,7 +613,7 @@ export default function RecorderPage() {
       if (!tabOpen) { toast('Ketik alamat situs, lalu tekan Enter.'); return; }
     }
     if (d.src === 'impor' && !imp.current) { toast('Impor proyek dulu.'); return; }
-    if (status !== 'pause') addGoto(curAddr());
+    if (status !== 'pause') { markVp(vpNow()); addGoto(curAddr()); }
     setStatus('rec');
     toast(status === 'pause' ? 'Lanjut merekam.' : 'Merekam. Klik dan isi form seperti biasa.');
     bugiSay(status === 'pause' ? 'Lanjut. Aku catat lagi.' : 'Merekam. Alt + klik untuk membuat assertion.');
@@ -595,6 +641,25 @@ export default function RecorderPage() {
     window.addEventListener('keydown', on);
     return () => window.removeEventListener('keydown', on);
   }, []);
+
+  // ---------- ukuran layar ----------
+  const fixed = d.vp !== 'fit';
+  const [vw, vh] = fixed ? viewportOf(d.vp) : [box.w, box.h];
+  const scale = !fixed ? 1 : zoom || (box.w && vw && vh ? Math.max(0.1, Math.min(1, (box.w - 24) / vw, (box.h - 24) / vh)) : 1); // 24 = padding .vp-scroll
+  // Situs dirender pada lebar asli lalu diperkecil, jadi media query-nya sama dengan browser biasa.
+  const stage = (kids: React.ReactNode) => (fixed ? (
+    <div className="vp-scroll">
+      <div className="vp-stage" style={{ width: vw * scale, height: vh * scale }}>
+        <div className="vp" style={{ width: vw, height: vh, transform: `scale(${scale})` }}>{kids}</div>
+      </div>
+    </div>
+  ) : kids);
+  function applyCustom(e: React.FormEvent) {
+    e.preventDefault();
+    const w = Math.round(Number(cust.w)), h = Math.round(Number(cust.h));
+    if (!(w >= 240 && w <= 3840 && h >= 240 && h <= 2160)) { toast('Lebar 240–3840 dan tinggi 240–2160 piksel.'); return; }
+    setVp(`${w}x${h}`); setVpOpen(false);
+  }
 
   // ---------- panel ----------
   const rows = d.steps.filter((s) => s.locators.length);
@@ -634,7 +699,7 @@ export default function RecorderPage() {
     if (!d.steps.length) { toast('Belum ada langkah untuk disimpan.'); return; }
     await withLoad(async () => {
       const name = d.name.trim() && d.name !== 'Sesi baru' ? d.name.trim().slice(0, 120) : `Sesi ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}, ${d.src === 'impor' ? imp.current?.name ?? 'proyek' : PRACTICE}`;
-      const data = { steps: d.steps, fmt: d.fmt, src: d.src, showAct: d.showAct };
+      const data = { steps: d.steps, fmt: d.fmt, src: d.src, showAct: d.showAct, vp: d.vp };
       const sb = supabase();
       const r = d.savedId
         ? await sb.from('sessions').update({ name, data }).eq('id', d.savedId).select('id').single()
@@ -649,7 +714,7 @@ export default function RecorderPage() {
   function sessionJson() {
     setEx(false);
     if (!d.steps.length) { toast('Belum ada langkah.'); return; }
-    download(`sesi-${slug()}.json`, JSON.stringify({ qatalyst: 1, name: d.name, created: new Date().toISOString(), steps: d.steps }, null, 2), 'application/json');
+    download(`sesi-${slug()}.json`, JSON.stringify({ qatalyst: 1, name: d.name, created: new Date().toISOString(), vp: d.vp, steps: d.steps }, null, 2), 'application/json');
   }
   // LOC-07/08: elemen unik dengan nama yang bisa diubah, sebagai page object, JSON, atau CSV.
   function exportAs(kind: 'po' | 'json' | 'csv' | 'jsonFile') {
@@ -722,6 +787,34 @@ export default function RecorderPage() {
                 )}
               </div>
             )}
+            <div className="um" ref={vpRef}>
+              <button className="nb vp-btn" onClick={() => { setVpOpen(!vpOpen); setCust({ w: String(vw), h: String(vh) }); }} aria-expanded={vpOpen} aria-label={`Ukuran layar ${vpText(vpNow())}, zoom ${Math.round(scale * 100)}%`} title="Ukuran layar">
+                <Icon name="screen" size={18} /><span className="vp-lbl" aria-hidden="true">{vpText(vpNow())}<small>{Math.round(scale * 100)}%</small></span>
+              </button>
+              {vpOpen && (
+                <div className="um-menu vp-menu" role="dialog" aria-label="Ukuran layar">
+                  <p className="dl-h">Ukuran layar</p>
+                  <div className="vp-list">
+                    {VPS.map(([v, n]) => (
+                      <button key={v} aria-pressed={d.vp === v} onClick={() => { setVp(v); setVpOpen(false); }}><span>{n}</span><span className="vp-px">{vpText(v)}</span></button>
+                    ))}
+                    <button aria-pressed={!fixed} onClick={() => { setVp('fit'); setVpOpen(false); }}><span>Sesuai kotak</span><span className="vp-px">{vpText(`${box.w}x${box.h}`)}</span></button>
+                  </div>
+                  <form className="vp-cust" onSubmit={applyCustom}>
+                    <label>Lebar<input type="number" inputMode="numeric" min={240} max={3840} value={cust.w} onChange={(e) => setCust((c) => ({ ...c, w: e.target.value }))} /></label>
+                    <span aria-hidden="true">×</span>
+                    <label>Tinggi<input type="number" inputMode="numeric" min={240} max={2160} value={cust.h} onChange={(e) => setCust((c) => ({ ...c, h: e.target.value }))} /></label>
+                    <button className="btn soft sm" type="submit">Pakai</button>
+                  </form>
+                  {fixed && (
+                    <div className="seg vp-zoom" role="group" aria-label="Zoom tampilan">
+                      {ZOOMS.map(([z, n]) => <button key={n} aria-pressed={zoom === z} onClick={() => setZoom(z)}>{n}</button>)}
+                    </div>
+                  )}
+                  <p className="note">Situs melihat lebar ini, jadi menu dan sidebar tampil sama seperti di browser dengan ukuran itu. Zoom hanya memperkecil tampilan di sini. Saat merekam, ganti ukuran jadi langkah di skrip.</p>
+                </div>
+              )}
+            </div>
             <div className="recbox" role="group" aria-label="Kontrol rekaman">
               {live ? <>
                 <span className={`rtime ${status}`}><i aria-hidden="true" /><span className="sr-only">{STATUS[status]}, </span>{mmss(d.secs)}</span>
@@ -738,14 +831,14 @@ export default function RecorderPage() {
               </>}
             </div>
           </div>
-          <div className="view-area">
+          <div className="view-area" ref={areaRef}>
             {d.src === 'url' && pxOn ? (
               // Domain proxy berbeda dari domain QAtalyst, jadi allow-same-origin aman: situs tetap tidak bisa membaca sesi QAtalyst.
-              tabs.map((t) => (
+              stage(tabs.map((t) => (
                 <iframe key={`${t.id}-${t.k}`} hidden={t.id !== act} title={t.id === act ? 'Situs yang direkam' : `Tab ${t.title || hostOf(t.url)}`} src={t.src}
                   ref={(el) => { if (el) frames.current.set(t.id, el); else frames.current.delete(t.id); if (t.id === act) frame.current = el; }}
                   sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-modals allow-downloads" onLoad={() => { if (t.id === actRef.current) setLoading(null); }} />
-              ))
+              )))
             ) : d.src === 'url' ? (
               <div className="center"><div className="box">
                 <div className="bugi-s"><Bugi /></div>
@@ -782,7 +875,7 @@ export default function RecorderPage() {
               </div>
             ) : frameDoc ? (
               // NFR-04: halaman berjalan di origin terpisah (sandbox tanpa allow-same-origin), hanya bicara lewat postMessage.
-              <iframe key={`${d.src}-${frameKey}`} ref={frame} title="Halaman yang direkam" sandbox="allow-scripts allow-forms" srcDoc={frameDoc} />
+              stage(<iframe key={`${d.src}-${frameKey}`} ref={frame} title="Halaman yang direkam" sandbox="allow-scripts allow-forms" srcDoc={frameDoc} />)
             ) : <div className="center"><p className="note">Memuat halaman latihan…</p></div>}
             {runAsk && (
               <div className="center run-ask"><form className="box card" onSubmit={(e) => { e.preventDefault(); runAll(env); }}>
@@ -840,7 +933,7 @@ export default function RecorderPage() {
                     const al = s.type !== 'goto' && d.showAct && isCode(d.fmt) ? actionLine(d.fmt, s) : null;
                     return (
                       <li key={s.id} id={'st-' + s.id} className={'go-row' + rc}>
-                        <Icon name={s.type === 'download' ? 'down' : s.type === 'goto' ? 'globe' : 'file'} size={15} /><span>{pageText(s)}</span>
+                        <Icon name={s.type === 'download' ? 'down' : s.type === 'goto' ? 'globe' : s.type === 'setViewport' ? 'screen' : 'file'} size={15} /><span>{pageText(s)}</span>
                         {s.type !== 'goto' && <button className="ibtn go-x" onClick={() => setSteps((x) => x.filter((y) => y.id !== s.id))} aria-label={`Hapus langkah ${pageText(s)}`}><Icon name="x" size={14} /></button>}
                         {al && <code className="act">{al}</code>}
                         {rmsg}

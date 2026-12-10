@@ -26,7 +26,7 @@ export default function Tersimpan() {
   const rows = q.trim() ? all.filter((r) => r.name.toLowerCase().includes(q.trim().toLowerCase())) : all;
 
   function open(r: Row) {
-    localStorage.setItem('qat_draft', JSON.stringify({ name: r.name, src: r.data?.src === 'url' ? 'url' : 'latihan', steps: r.data?.steps ?? [], fmt: r.data?.fmt ?? 'pw', showAct: !!r.data?.showAct, recent: [], secs: 0, savedId: r.id, url: '' }));
+    localStorage.setItem('qat_draft', JSON.stringify({ name: r.name, src: r.data?.src === 'url' ? 'url' : 'latihan', steps: r.data?.steps ?? [], fmt: r.data?.fmt ?? 'pw', showAct: !!r.data?.showAct, recent: [], secs: 0, savedId: r.id, url: '', vp: r.data?.vp ?? r.data?.steps?.find((x: any) => x?.type === 'setViewport')?.value ?? '1366x768' }));
     navBusy(localStorage.getItem('qat_run') ? 'Menyiapkan putar ulang' : 'Membuka sesi', r.name);
     router.push('/recorder');
   }

@@ -182,6 +182,20 @@ test('baris aksi: klik pembuka tab/unduhan menunggu event, langkah di tab lain m
   assert.equal(actionLine('sep', { type: 'download', locators: [], value: 'a.xlsx', meta: {} }), 'wait.until(lambda d: (DOWNLOADS / "a.xlsx").exists())');
 });
 
+test('ukuran layar jadi langkah di baris aksi dan di semua generator', () => {
+  const vp = { type: 'setViewport', locators: [], value: '1366x768', meta: {} };
+  assert.equal(actionLine('pw', vp), 'await page.setViewportSize({ width: 1366, height: 768 });');
+  assert.equal(actionLine('cy', vp), 'cy.viewport(1366, 768);');
+  assert.equal(actionLine('sej', vp), 'driver.manage().window().setSize(new Dimension(1366, 768));');
+  assert.equal(actionLine('sep', vp), 'driver.set_window_size(1366, 768)');
+  const list = [vp, { type: 'goto', value: 'https://example.com' }];
+  assert.match(generateScript('playwright-ts', 'a', list).code, /await page\.setViewportSize\(\{ width: 1366, height: 768 \}\);\n  await page\.goto/);
+  assert.match(generateScript('cypress-js', 'a', list).code, /cy\.viewport\(1366, 768\);/);
+  const py = generateScript('selenium-py', 'a', list);
+  assert.match(py.code, /driver\.set_window_size\(1366, 768\)/);
+  assert.equal(py.warnings.length, 0);
+});
+
 test('rencana load test dari teks: kalimat bebas, request, dan pulang-pergi ke form', async () => {
   const { parseLoadText, loadText, parseDuration } = await import('../src/loadtext.js');
   assert.equal(parseDuration('1m30s'), 90);
